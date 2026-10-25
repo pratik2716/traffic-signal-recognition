@@ -16,6 +16,7 @@ import io
 import csv
 import json
 import time
+import re
 from datetime import datetime
 from flask import (
     Flask, render_template, request, jsonify,
@@ -68,27 +69,47 @@ def index():
     Public interactive dashboard for Traffic Signal & Sign Recognition.
     Contains NO admin button and NO login button.
     """
-    # Load all Indian road signs and signals for gallery & encyclopedia
+    # Load all Indian road signs and signals from database
+    db_items = db.get_all_gallery_items(only_active=True)
     samples = []
-    if os.path.exists(SAMPLES_FOLDER):
-        for f in sorted(os.listdir(SAMPLES_FOLDER)):
-            if f.lower().endswith(('.jpg', '.png')) and not f.endswith('_real.jpg'):
-                class_key = f.replace('.jpg', '').replace('.png', '')
-                meta = CLASSES.get(class_key, {})
-                samples.append({
-                    "filename": f,
-                    "class_name": class_key,
-                    "display_name": meta.get("display_name", class_key.replace('_', ' ')),
-                    "hindi_name": meta.get("hindi_name", ""),
-                    "category": meta.get("category", "general"),
-                    "action": meta.get("action", ""),
-                    "meaning": meta.get("meaning", ""),
-                    "penalty": meta.get("penalty", "Standard Discipline"),
-                    "irc_code": meta.get("irc_code", "IRC:67"),
-                    "mva_section": meta.get("mva_section", "Sec 119 MVA"),
-                    "shape": meta.get("shape", ""),
-                    "color": meta.get("color", "#3b82f6")
-                })
+    if db_items:
+        for item in db_items:
+            samples.append({
+                "id": item["id"],
+                "filename": item["filename"],
+                "class_name": item["class_key"],
+                "display_name": item["display_name"],
+                "hindi_name": item["hindi_name"] or "",
+                "category": item["category"],
+                "action": item["action"],
+                "meaning": item["meaning"] or "",
+                "penalty": item["penalty"] or "Standard Discipline",
+                "irc_code": item["irc_code"] or "IRC:67",
+                "mva_section": item["mva_section"] or "Sec 119 MVA",
+                "shape": item["shape"] or "Standard Sign",
+                "color": item["color"] or "#3b82f6"
+            })
+    else:
+        # Fallback to files in SAMPLES_FOLDER
+        if os.path.exists(SAMPLES_FOLDER):
+            for f in sorted(os.listdir(SAMPLES_FOLDER)):
+                if f.lower().endswith(('.jpg', '.png')) and not f.endswith('_real.jpg'):
+                    class_key = f.replace('.jpg', '').replace('.png', '')
+                    meta = CLASSES.get(class_key, {})
+                    samples.append({
+                        "filename": f,
+                        "class_name": class_key,
+                        "display_name": meta.get("display_name", class_key.replace('_', ' ')),
+                        "hindi_name": meta.get("hindi_name", ""),
+                        "category": meta.get("category", "general"),
+                        "action": meta.get("action", ""),
+                        "meaning": meta.get("meaning", ""),
+                        "penalty": meta.get("penalty", "Standard Discipline"),
+                        "irc_code": meta.get("irc_code", "IRC:67"),
+                        "mva_section": meta.get("mva_section", "Sec 119 MVA"),
+                        "shape": meta.get("shape", ""),
+                        "color": meta.get("color", "#3b82f6")
+                    })
     return render_template('index.html', samples=samples, all_classes=CLASSES)
 
 
@@ -172,9 +193,16 @@ def predict():
 def get_signal_state():
     """
     Returns the real-time state of the traffic junction signals.
+    Supports junction_id query parameter and returns network telemetry.
     """
-    state = db.get_junction_state("JN-MAIN")
-    return jsonify({"status": "success", "signal": state})
+    junction_id = request.args.get("junction_id", "JN-MAIN")
+    state = db.get_junction_state(junction_id) or db.get_junction_state("JN-MAIN")
+    all_juncs = db.get_all_junctions()
+    return jsonify({
+        "status": "success",
+        "signal": state,
+        "junctions": all_juncs
+    })
 
 
 # -------------------------------------------------------------
@@ -212,14 +240,16 @@ def admin_login():
 def admin_dashboard():
     """
     Protected Admin Control Room.
-    Enables traffic signal handling and data oversight.
+    Enables multi-junction traffic signal control and gallery sign management.
+    Prediction & detection logs table is removed per user instruction.
     """
     if not session.get("admin_logged_in"):
         return redirect(url_for('admin_login'))
 
     analytics = db.get_system_analytics()
-    signal_state = db.get_junction_state("JN-MAIN")
-    logs = db.get_all_prediction_logs(limit=50)
+    all_junctions = db.get_all_junctions()
+    primary_signal = db.get_junction_state("JN-MAIN") or (all_junctions[0] if all_junctions else None)
+    gallery_items = db.get_all_gallery_items(only_active=False)
 
     # Load model benchmark comparisons
     comp_path = os.path.join(MODELS_FOLDER, "model_comparison.json")
@@ -232,8 +262,9 @@ def admin_dashboard():
         'admin_dashboard.html',
         admin_user=session.get('admin_user', 'Administrator'),
         analytics=analytics,
-        signal=signal_state,
-        logs=logs,
+        junctions=all_junctions,
+        signal=primary_signal,
+        gallery_items=gallery_items,
         benchmarks=model_benchmarks
     )
 
@@ -252,46 +283,60 @@ def admin_logout():
 @app.route('/admin/api/signals/override', methods=['POST'])
 def admin_signal_override():
     """
-    Allows Admin to manually control & override traffic signals:
-    - Switch North-South to Green
-    - Switch East-West to Green
+    Allows Admin to manually control & override traffic signals junction-by-junction
+    or citywide:
+    - Force North-South to Green
+    - Force East-West to Green
     - Force All-Red Emergency
+    - Pedestrian Walk Phase
+    - Flashing Yellow Caution
     - Toggle Auto vs Manual Mode
     - Adjust Green phase timing
+    - Citywide All-Red Emergency
+    - Citywide Auto-Sync
     """
     if not session.get("admin_logged_in"):
         return jsonify({"error": "Unauthorized"}), 401
 
     data = request.get_json() or {}
     action = data.get("action")
+    junction_id = data.get("junction_id", "JN-MAIN")
 
-    curr = db.get_junction_state("JN-MAIN")
+    if action == "emergency_all_city":
+        updated_junctions = db.emergency_all_red_all_junctions()
+        return jsonify({"status": "success", "junctions": updated_junctions, "signal": updated_junctions[0]})
+    elif action == "auto_all_city":
+        updated_junctions = db.restore_all_junctions_auto()
+        return jsonify({"status": "success", "junctions": updated_junctions, "signal": updated_junctions[0]})
+
+    curr = db.get_junction_state(junction_id)
     if not curr:
-        return jsonify({"error": "Junction not found"}), 404
+        curr = db.get_junction_state("JN-MAIN")
+        junction_id = "JN-MAIN"
 
     if action == "force_ns_green":
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             ns_state="GREEN",
             ew_state="RED",
             ped_state="DONOTWALK",
             mode="MANUAL",
             emergency=0,
-            timer=curr["green_duration"]
+            timer=curr.get("green_duration", 30)
         )
     elif action == "force_ew_green":
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             ns_state="RED",
             ew_state="GREEN",
             ped_state="DONOTWALK",
             mode="MANUAL",
             emergency=0,
-            timer=curr["green_duration"]
+            timer=curr.get("green_duration", 30)
         )
     elif action == "emergency_all_red":
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             ns_state="RED",
             ew_state="RED",
             ped_state="DONOTWALK",
@@ -301,7 +346,7 @@ def admin_signal_override():
         )
     elif action == "pedestrian_walk":
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             ns_state="RED",
             ew_state="RED",
             ped_state="WALK",
@@ -309,26 +354,116 @@ def admin_signal_override():
             emergency=0,
             timer=20
         )
+    elif action == "caution_flash":
+        updated = db.update_junction_state(
+            junction_id,
+            ns_state="YELLOW",
+            ew_state="YELLOW",
+            ped_state="DONOTWALK",
+            mode="MANUAL",
+            emergency=0,
+            timer=60
+        )
     elif action == "set_auto_mode":
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             ns_state="GREEN",
             ew_state="RED",
             ped_state="DONOTWALK",
             mode="AUTO",
             emergency=0,
-            timer=curr["green_duration"]
+            timer=curr.get("green_duration", 30)
         )
     elif action == "set_duration":
         new_dur = int(data.get("duration", 30))
         updated = db.update_junction_state(
-            "JN-MAIN",
+            junction_id,
             green_duration=new_dur
         )
     else:
-        return jsonify({"error": "Unknown action"}), 400
+        return jsonify({"error": f"Unknown action: {action}"}), 400
 
-    return jsonify({"status": "success", "signal": updated})
+    all_juncs = db.get_all_junctions()
+    return jsonify({"status": "success", "signal": updated, "junctions": all_juncs})
+
+
+# -------------------------------------------------------------
+# ADMIN GALLERY MANAGEMENT APIS (ADD / REMOVE SIGNS)
+# -------------------------------------------------------------
+
+@app.route('/admin/api/gallery/add', methods=['POST'])
+def admin_gallery_add():
+    """
+    Enables Admin to upload and register a new traffic sign into the public gallery.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    if 'file' not in request.files:
+        return jsonify({"error": "No sign image file provided"}), 400
+
+    file = request.files['file']
+    if not file or file.filename == '':
+        return jsonify({"error": "Empty file uploaded"}), 400
+
+    display_name = request.form.get("display_name", "New Traffic Sign").strip()
+    hindi_name = request.form.get("hindi_name", "").strip()
+    category = request.form.get("category", "mandatory").strip()
+    irc_code = request.form.get("irc_code", "IRC:67").strip()
+    mva_section = request.form.get("mva_section", "Sec 119 MVA").strip()
+    penalty = request.form.get("penalty", "Standard MVA Penalty").strip()
+    action = request.form.get("action", "PROCEED WITH CAUTION").strip()
+    meaning = request.form.get("meaning", "Indian traffic regulatory notification.").strip()
+    shape = request.form.get("shape", "Standard Geometric Profile").strip()
+    color = request.form.get("color", "#3b82f6").strip()
+
+    class_key = re.sub(r'[^a-zA-Z0-9_]', '_', display_name).strip('_')
+    ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else 'jpg'
+    filename = f"{class_key}.{ext}"
+    save_path = os.path.join(SAMPLES_FOLDER, filename)
+    file.save(save_path)
+
+    new_id = db.add_gallery_item(
+        filename=filename,
+        class_key=class_key,
+        display_name=display_name,
+        hindi_name=hindi_name,
+        category=category,
+        action=action,
+        meaning=meaning,
+        penalty=penalty,
+        irc_code=irc_code,
+        mva_section=mva_section,
+        shape=shape,
+        color=color
+    )
+
+    return jsonify({
+        "status": "success",
+        "message": f"Sign '{display_name}' added to gallery successfully!",
+        "item": {
+            "id": new_id,
+            "filename": filename,
+            "display_name": display_name,
+            "category": category
+        }
+    })
+
+
+@app.route('/admin/api/gallery/delete/<int:item_id>', methods=['POST'])
+def admin_gallery_delete(item_id):
+    """
+    Enables Admin to remove a traffic sign from the public gallery.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    fname = db.delete_gallery_item(item_id)
+    return jsonify({
+        "status": "success",
+        "message": f"Sign removed from gallery successfully.",
+        "deleted_filename": fname
+    })
 
 
 @app.route('/admin/api/logs', methods=['GET'])
@@ -417,7 +552,7 @@ if __name__ == '__main__':
         selected_port = find_free_port(start_port=5050)
 
     print("="*60)
-    print("🚦 TRAFFIC SIGNAL RECOGNITION SERVER")
+    print("[SYSTEM] TRAFFIC SIGNAL RECOGNITION SERVER")
     print("------------------------------------------------------------")
     print(f"Public User Dashboard: http://127.0.0.1:{selected_port}/")
     print(f"Admin Portal URL:      http://127.0.0.1:{selected_port}/admin")

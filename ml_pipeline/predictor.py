@@ -122,6 +122,48 @@ class TrafficSignalPredictor:
         chroma_pixels = np.sum(mask_red | mask_amber | mask_green | mask_blue)
         return float(chroma_pixels / (total_pixels + 1e-6))
 
+    def find_sign_rois(self, img_rgb):
+        """
+        Locates candidate traffic sign and signal bounding boxes in a road scene
+        using color segmentation and morphological shape analysis.
+        """
+        H, W = img_rgb.shape[:2]
+        hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
+        h, s, v = cv2.split(hsv)
+
+        # Focused sign color masks (Yellow, Red, Blue, and bright Signal Green)
+        mask_yellow = (h >= 14) & (h <= 36) & (s > 60) & (v > 70)
+        mask_red = ((h <= 12) | (h >= 165)) & (s > 60) & (v > 60)
+        mask_blue = (h >= 95) & (h <= 135) & (s > 60) & (v > 60)
+        mask_green_signal = (h >= 70) & (h <= 95) & (s > 140) & (v > 120)
+
+        combined = (mask_yellow | mask_red | mask_blue | mask_green_signal).astype(np.uint8) * 255
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+        closed = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel)
+
+        contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        min_area = (H * W) * 0.0008
+        candidates = []
+
+        for c in contours:
+            area = cv2.contourArea(c)
+            if area > min_area:
+                x, y, w, h_box = cv2.boundingRect(c)
+                aspect = float(w) / float(h_box)
+                if 0.45 <= aspect <= 2.2:
+                    pad_w = int(w * 0.12)
+                    pad_h = int(h_box * 0.12)
+                    x1 = max(0, x - pad_w)
+                    y1 = max(0, y - pad_h)
+                    x2 = min(W, x + w + pad_w)
+                    y2 = min(H, y + h_box + pad_h)
+                    crop = img_rgb[y1:y2, x1:x2]
+                    candidates.append((crop, x1, y1, x2 - x1, y2 - y1, area))
+
+        # Sort candidate regions by area descending
+        candidates.sort(key=lambda item: item[5], reverse=True)
+        return candidates[:6]
+
     def predict(self, img_input, model_key="rf", explain=True):
         t_start = time.perf_counter()
 
@@ -131,37 +173,54 @@ class TrafficSignalPredictor:
 
         # 1. Decode image
         raw_rgb = self.decode_input_image(img_input)
+        H, W = raw_rgb.shape[:2]
 
-        # 2. Extract features and visual explanations
-        feat_vector, vis_dict = self.extractor.extract_features(raw_rgb, visualize=True)
+        # 2. Evaluate full frame first
+        full_feat, full_vis = self.extractor.extract_features(raw_rgb, visualize=True)
+        full_scaled = self.scaler.transform([full_feat])
+        full_probs = active_model.predict_proba(full_scaled)[0]
+        full_top_idx = int(np.argmax(full_probs))
+        full_label = self.label_encoder.inverse_transform([full_top_idx])[0]
+        full_prob = float(full_probs[full_top_idx])
 
-        # 3. Scale feature vector
-        feat_scaled = self.scaler.transform([feat_vector])
-
-        # 4. Predict probabilities
-        probabilities = active_model.predict_proba(feat_scaled)[0]
-        pred_idx = int(np.argmax(probabilities))
-        pred_label = self.label_encoder.inverse_transform([pred_idx])[0]
-        confidence = float(probabilities[pred_idx])
-
-        # 5. Domain Verification & Open-Set Classification
-        # Relative confidence calibrated for 36 classes (baseline random = 1/36 = 2.7%)
-        top_prob = float(probabilities[pred_idx])
-        second_prob = float(np.partition(probabilities, -2)[-2])
-        
-        # Margin of certainty
-        margin = top_prob - second_prob
-
-        # If model's top pick is Normal_Road_No_Sign or if margin is negligible (< 0.02)
-        if pred_label == "Normal_Road_No_Sign" or top_prob < 0.08:
-            pred_label = "Normal_Road_No_Sign"
-            calibrated_conf = min(0.96, max(0.72, top_prob * 3.5))
-        else:
-            # Calibrate confidence relative to top 3 competing classes
+        # If full frame is already a focused traffic sign or signal (e.g. cropped gallery sample or closeup)
+        if full_label != "Normal_Road_No_Sign" and full_prob >= 0.15:
+            pred_label = full_label
+            raw_confidence = full_prob
+            probabilities = full_probs
+            vis_dict = full_vis
             p_top3_sum = sum(np.sort(probabilities)[::-1][:3]) + 1e-6
-            calibrated_conf = min(0.98, max(0.45, top_prob / p_top3_sum))
+            confidence = min(0.98, max(0.45, raw_confidence / p_top3_sum))
+        else:
+            # 3. Full frame is road/uncertain; scan candidate sign ROIs in the scene
+            best_candidate = None
+            best_sign_prob = -1.0
 
-        confidence = calibrated_conf
+            if H >= 120 and W >= 120:
+                candidates = self.find_sign_rois(raw_rgb)
+                for crop, cx, cy, cw, ch, carea in candidates:
+                    cfeat, cvis = self.extractor.extract_features(crop, visualize=True)
+                    cscaled = self.scaler.transform([cfeat])
+                    cprobs = active_model.predict_proba(cscaled)[0]
+                    ctop_idx = int(np.argmax(cprobs))
+                    clabel = self.label_encoder.inverse_transform([ctop_idx])[0]
+                    cprob = float(cprobs[ctop_idx])
+
+                    if clabel != "Normal_Road_No_Sign" and cprob > 0.11:
+                        if cprob > best_sign_prob:
+                            best_sign_prob = cprob
+                            best_candidate = (clabel, cprob, cprobs, cvis, crop)
+
+            if best_candidate is not None:
+                pred_label, raw_confidence, probabilities, vis_dict, active_crop = best_candidate
+                p_top3_sum = sum(np.sort(probabilities)[::-1][:3]) + 1e-6
+                confidence = min(0.96, max(0.55, raw_confidence / p_top3_sum))
+            else:
+                pred_label = "Normal_Road_No_Sign"
+                raw_confidence = full_prob
+                probabilities = full_probs
+                vis_dict = full_vis
+                confidence = min(0.96, max(0.75, raw_confidence * 3.5))
 
         # 6. Top-3 predictions
         top_indices = np.argsort(probabilities)[::-1][:3]

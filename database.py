@@ -82,6 +82,27 @@ def init_db():
         )
     """)
 
+    # 4. Indian Road Signs Gallery Management Table (Admin Controlled)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS gallery_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            filename TEXT UNIQUE NOT NULL,
+            class_key TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            hindi_name TEXT,
+            category TEXT NOT NULL,
+            action TEXT NOT NULL,
+            meaning TEXT,
+            penalty TEXT,
+            irc_code TEXT,
+            mva_section TEXT,
+            shape TEXT,
+            color TEXT,
+            is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+        )
+    """)
+
     # Insert default admin if not exists (Username: admin, Password: admin)
     cursor.execute("SELECT id FROM admin_users WHERE username = ?", ("admin",))
     if cursor.fetchone() is None:
@@ -91,26 +112,70 @@ def init_db():
             VALUES (?, ?, ?, ?)
         """, ("admin", default_pwd_hash, "superadmin", datetime.now().isoformat()))
 
-    # Insert default main junction if not exists
-    cursor.execute("SELECT junction_id FROM signal_junctions WHERE junction_id = ?", ("JN-MAIN",))
-    if cursor.fetchone() is None:
-        cursor.execute("""
-            INSERT INTO signal_junctions (
-                junction_id, junction_name, north_south_state, east_west_state,
-                pedestrian_state, timer_remaining, green_duration, mode, emergency_mode, last_updated
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
+    # Insert multiple urban traffic junctions for junction-wise control
+    default_junctions = [
+        (
             "JN-MAIN",
-            "Connaught Place Central Hub (Intersection A1)",
-            "GREEN",
-            "RED",
-            "DONOTWALK",
-            25,
-            30,
-            "AUTO",
-            0,
-            datetime.now().isoformat()
-        ))
+            "Central Hub (Connaught Place / MG Road Crossing)",
+            "GREEN", "RED", "DONOTWALK", 25, 30, "AUTO", 0
+        ),
+        (
+            "JN-EXPRESS",
+            "North Ring Expressway (Interchange Sector 9)",
+            "RED", "GREEN", "DONOTWALK", 40, 45, "AUTO", 0
+        ),
+        (
+            "JN-TECH",
+            "Tech Park Corridor (Cyber Gateway Blvd)",
+            "GREEN", "RED", "DONOTWALK", 18, 30, "AUTO", 0
+        ),
+        (
+            "JN-HERITAGE",
+            "Old City Crossing (Clock Tower Market Square)",
+            "YELLOW", "RED", "WALK", 5, 20, "AUTO", 0
+        )
+    ]
+
+    for j_id, j_name, ns, ew, ped, timer, dur, mode, emerg in default_junctions:
+        cursor.execute("SELECT junction_id FROM signal_junctions WHERE junction_id = ?", (j_id,))
+        if cursor.fetchone() is None:
+            cursor.execute("""
+                INSERT INTO signal_junctions (
+                    junction_id, junction_name, north_south_state, east_west_state,
+                    pedestrian_state, timer_remaining, green_duration, mode, emergency_mode, last_updated
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (j_id, j_name, ns, ew, ped, timer, dur, mode, emerg, datetime.now().isoformat()))
+
+    # Seed default gallery items if empty
+    cursor.execute("SELECT COUNT(*) AS cnt FROM gallery_items")
+    if cursor.fetchone()["cnt"] == 0:
+        samples_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "samples")
+        if os.path.exists(samples_dir):
+            from ml_pipeline.dataset_generator import CLASSES
+            for fname in sorted(os.listdir(samples_dir)):
+                if fname.lower().endswith(('.jpg', '.png')) and not fname.endswith('_real.jpg'):
+                    key = fname.replace('.jpg', '').replace('.png', '')
+                    meta = CLASSES.get(key, {})
+                    cursor.execute("""
+                        INSERT OR IGNORE INTO gallery_items (
+                            filename, class_key, display_name, hindi_name, category,
+                            action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    """, (
+                        fname,
+                        key,
+                        meta.get("display_name", key.replace('_', ' ')),
+                        meta.get("hindi_name", ""),
+                        meta.get("category", "mandatory"),
+                        meta.get("action", "PROCEED WITH CAUTION"),
+                        meta.get("meaning", "Indian traffic regulatory notification."),
+                        meta.get("penalty", "Standard MVA Fine"),
+                        meta.get("irc_code", "IRC:67"),
+                        meta.get("mva_section", "Sec 119 MVA"),
+                        meta.get("shape", "Standard Indian Sign"),
+                        meta.get("color", meta.get("color", "#3b82f6")),
+                        datetime.now().isoformat()
+                    ))
 
     conn.commit()
     conn.close()
@@ -269,6 +334,120 @@ def update_junction_state(
     conn.commit()
     conn.close()
     return get_junction_state(junction_id)
+
+
+def get_all_junctions():
+    """
+    Retrieves list of all managed traffic junctions in the city network.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM signal_junctions ORDER BY junction_id ASC")
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def emergency_all_red_all_junctions():
+    """
+    Triggers emergency all-red stop at all urban junctions simultaneously.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE signal_junctions
+        SET north_south_state = 'RED', east_west_state = 'RED', pedestrian_state = 'DONOTWALK',
+            timer_remaining = 60, mode = 'MANUAL', emergency_mode = 1,
+            last_updated = ?
+    """, (datetime.now().isoformat(),))
+    conn.commit()
+    conn.close()
+    return get_all_junctions()
+
+
+def restore_all_junctions_auto():
+    """
+    Restores all urban traffic junctions to coordinated automated cycling.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE signal_junctions
+        SET mode = 'AUTO', emergency_mode = 0, last_updated = ?
+    """, (datetime.now().isoformat(),))
+    conn.commit()
+    conn.close()
+    return get_all_junctions()
+
+
+# -------------------------------------------------------------
+# GALLERY MANAGEMENT (ADMIN ADD & REMOVE SIGNS)
+# -------------------------------------------------------------
+
+def get_all_gallery_items(only_active=True):
+    """
+    Retrieves all Indian traffic signs registered in the public gallery.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    if only_active:
+        cursor.execute("SELECT * FROM gallery_items WHERE is_active = 1 ORDER BY id DESC")
+    else:
+        cursor.execute("SELECT * FROM gallery_items ORDER BY id DESC")
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def add_gallery_item(
+    filename,
+    class_key,
+    display_name,
+    hindi_name="",
+    category="mandatory",
+    action="PROCEED WITH CAUTION",
+    meaning="Traffic regulatory sign.",
+    penalty="Standard MVA Fine",
+    irc_code="IRC:67",
+    mva_section="Sec 119 MVA",
+    shape="Standard Sign",
+    color="#3b82f6"
+):
+    """
+    Adds a new Indian traffic sign to the public gallery.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO gallery_items (
+            filename, class_key, display_name, hindi_name, category,
+            action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+    """, (
+        filename, class_key, display_name, hindi_name, category,
+        action, meaning, penalty, irc_code, mva_section, shape, color,
+        datetime.now().isoformat()
+    ))
+    conn.commit()
+    new_id = cursor.lastrowid
+    conn.close()
+    return new_id
+
+
+def delete_gallery_item(item_id):
+    """
+    Removes a sign from the gallery by ID (or marks inactive).
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT filename FROM gallery_items WHERE id = ?", (item_id,))
+    row = cursor.fetchone()
+    filename = row["filename"] if row else None
+
+    cursor.execute("DELETE FROM gallery_items WHERE id = ?", (item_id,))
+    conn.commit()
+    conn.close()
+    return filename
 
 
 # Auto-initialize database schema when imported

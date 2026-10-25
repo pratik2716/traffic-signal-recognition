@@ -1,41 +1,13 @@
 /**
  * Admin Traffic Control & Signal Handling Script.
- * Provides real-time junction signal manipulation, automated countdown simulation,
- * log search/filtering, and telemetry updates.
+ * Provides multi-junction real-time control, citywide overrides,
+ * and complete Indian Road Signs gallery CRUD (Add/Remove) management.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Signal Control Buttons
-  const btnNsGreen = document.getElementById('btnNsGreen');
-  const btnEwGreen = document.getElementById('btnEwGreen');
-  const btnEmergency = document.getElementById('btnEmergency');
-  const btnPedWalk = document.getElementById('btnPedWalk');
-  const btnAutoMode = document.getElementById('btnAutoMode');
-  const durationSelect = document.getElementById('durationSelect');
-
-  // Signal Visual Elements
-  const nsRed = document.getElementById('adminNsRed');
-  const nsYellow = document.getElementById('adminNsYellow');
-  const nsGreen = document.getElementById('adminNsGreen');
-
-  const ewRed = document.getElementById('adminEwRed');
-  const ewYellow = document.getElementById('adminEwYellow');
-  const ewGreen = document.getElementById('adminEwGreen');
-
-  const pedWalkLight = document.getElementById('adminPedWalk');
-  const pedStopLight = document.getElementById('adminPedStop');
-
-  const adminTimer = document.getElementById('adminTimer');
-  const adminModeText = document.getElementById('adminModeText');
-  const junctionAlert = document.getElementById('junctionAlert');
-
-  // Log Search Elements
-  const logSearchInput = document.getElementById('logSearchInput');
-  const logsTableBody = document.getElementById('logsTableBody');
-  const refreshLogsBtn = document.getElementById('refreshLogsBtn');
 
   // -----------------------------------------------------------------
-  // 1. SIGNAL OVERRIDE ACTIONS
+  // 1. MULTI-JUNCTION & CITYWIDE SIGNAL OVERRIDES
   // -----------------------------------------------------------------
 
   function sendSignalOverride(action, extraPayload = {}) {
@@ -48,8 +20,12 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(res => res.json())
       .then(data => {
         if (data.status === 'success') {
-          updateJunctionUI(data.signal);
-          showToast(`Signal override executed: ${action.replace(/_/g, ' ').toUpperCase()}`, 'success');
+          if (data.junctions) {
+            updateAllJunctionsUI(data.junctions);
+          } else if (data.signal) {
+            updateSingleJunctionUI(data.signal);
+          }
+          showToast(`Action executed: ${action.replace(/_/g, ' ').toUpperCase()}`, 'success');
         } else {
           showToast(`Error: ${data.error}`, 'danger');
         }
@@ -57,146 +33,279 @@ document.addEventListener('DOMContentLoaded', () => {
       .catch(err => showToast(`Network error: ${err.message}`, 'danger'));
   }
 
-  if (btnNsGreen) {
-    btnNsGreen.addEventListener('click', () => sendSignalOverride('force_ns_green'));
+  // Individual junction action buttons
+  document.querySelectorAll('.junc-action-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const juncId = btn.getAttribute('data-junction');
+      const action = btn.getAttribute('data-action');
+      sendSignalOverride(action, { junction_id: juncId });
+    });
+  });
+
+  // Individual junction duration selects
+  document.querySelectorAll('.junc-duration-select').forEach(sel => {
+    sel.addEventListener('change', (e) => {
+      const juncId = sel.getAttribute('data-junction');
+      const duration = parseInt(e.target.value);
+      sendSignalOverride('set_duration', { junction_id: juncId, duration: duration });
+    });
+  });
+
+  // Citywide master override buttons
+  const btnCityEmergency = document.getElementById('btnCityEmergency');
+  if (btnCityEmergency) {
+    btnCityEmergency.addEventListener('click', () => {
+      if (confirm('🚨 EMERGENCY WARNING: Halt all urban traffic junctions to ALL-RED immediately?')) {
+        sendSignalOverride('emergency_all_city');
+      }
+    });
   }
-  if (btnEwGreen) {
-    btnEwGreen.addEventListener('click', () => sendSignalOverride('force_ew_green'));
+
+  const btnCityAuto = document.getElementById('btnCityAuto');
+  if (btnCityAuto) {
+    btnCityAuto.addEventListener('click', () => {
+      sendSignalOverride('auto_all_city');
+    });
   }
-  if (btnEmergency) {
-    btnEmergency.addEventListener('click', () => sendSignalOverride('emergency_all_red'));
-  }
-  if (btnPedWalk) {
-    btnPedWalk.addEventListener('click', () => sendSignalOverride('pedestrian_walk'));
-  }
-  if (btnAutoMode) {
-    btnAutoMode.addEventListener('click', () => sendSignalOverride('set_auto_mode'));
-  }
-  if (durationSelect) {
-    durationSelect.addEventListener('change', (e) => {
-      sendSignalOverride('set_duration', { duration: parseInt(e.target.value) });
+
+  const btnCityCaution = document.getElementById('btnCityCaution');
+  if (btnCityCaution) {
+    btnCityCaution.addEventListener('click', () => {
+      sendSignalOverride('caution_flash');
     });
   }
 
   // -----------------------------------------------------------------
-  // 2. LIVE JUNCTION RENDERING & TIMER COUNTDOWN
+  // 2. LIVE MULTI-JUNCTION TELEMETRY POLLING
   // -----------------------------------------------------------------
 
-  function updateJunctionUI(sig) {
-    if (!sig) return;
+  function updateSingleJunctionUI(sig) {
+    if (!sig || !sig.junction_id) return;
+    const jId = sig.junction_id;
 
-    // Reset NS Lights
-    nsRed.classList.remove('active');
-    nsYellow.classList.remove('active');
-    nsGreen.classList.remove('active');
+    // NS Lights
+    const nsRed = document.getElementById(`nsRed-${jId}`);
+    const nsYellow = document.getElementById(`nsYellow-${jId}`);
+    const nsGreen = document.getElementById(`nsGreen-${jId}`);
+    const nsText = document.getElementById(`nsText-${jId}`);
 
-    if (sig.north_south_state === 'RED') nsRed.classList.add('active');
-    else if (sig.north_south_state === 'YELLOW') nsYellow.classList.add('active');
-    else if (sig.north_south_state === 'GREEN') nsGreen.classList.add('active');
+    if (nsRed && nsYellow && nsGreen) {
+      nsRed.classList.remove('active');
+      nsYellow.classList.remove('active');
+      nsGreen.classList.remove('active');
+      if (sig.north_south_state === 'RED') nsRed.classList.add('active');
+      else if (sig.north_south_state === 'YELLOW') nsYellow.classList.add('active');
+      else if (sig.north_south_state === 'GREEN') nsGreen.classList.add('active');
+    }
+    if (nsText) nsText.textContent = sig.north_south_state;
 
-    // Reset EW Lights
-    ewRed.classList.remove('active');
-    ewYellow.classList.remove('active');
-    ewGreen.classList.remove('active');
+    // EW Lights
+    const ewRed = document.getElementById(`ewRed-${jId}`);
+    const ewYellow = document.getElementById(`ewYellow-${jId}`);
+    const ewGreen = document.getElementById(`ewGreen-${jId}`);
+    const ewText = document.getElementById(`ewText-${jId}`);
 
-    if (sig.east_west_state === 'RED') ewRed.classList.add('active');
-    else if (sig.east_west_state === 'YELLOW') ewYellow.classList.add('active');
-    else if (sig.east_west_state === 'GREEN') ewGreen.classList.add('active');
+    if (ewRed && ewYellow && ewGreen) {
+      ewRed.classList.remove('active');
+      ewYellow.classList.remove('active');
+      ewGreen.classList.remove('active');
+      if (sig.east_west_state === 'RED') ewRed.classList.add('active');
+      else if (sig.east_west_state === 'YELLOW') ewYellow.classList.add('active');
+      else if (sig.east_west_state === 'GREEN') ewGreen.classList.add('active');
+    }
+    if (ewText) ewText.textContent = sig.east_west_state;
 
     // Pedestrian Lights
-    if (pedWalkLight && pedStopLight) {
+    const pedStop = document.getElementById(`pedStop-${jId}`);
+    const pedWalk = document.getElementById(`pedWalk-${jId}`);
+    if (pedStop && pedWalk) {
       if (sig.pedestrian_state === 'WALK') {
-        pedWalkLight.classList.add('active');
-        pedStopLight.classList.remove('active');
+        pedWalk.classList.add('active');
+        pedStop.classList.remove('active');
       } else {
-        pedWalkLight.classList.remove('active');
-        pedStopLight.classList.add('active');
+        pedWalk.classList.remove('active');
+        pedStop.classList.add('active');
       }
     }
 
     // Timer & Mode
-    if (adminTimer) adminTimer.textContent = `${sig.timer_remaining}s`;
-    if (adminModeText) {
+    const jTimer = document.getElementById(`jtimer-${jId}`);
+    if (jTimer) jTimer.textContent = `${sig.timer_remaining}s`;
+
+    const jMode = document.getElementById(`jmode-${jId}`);
+    if (jMode) {
       if (sig.emergency_mode === 1) {
-        adminModeText.innerHTML = '<span class="badge bg-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i> EMERGENCY ALL-RED</span>';
+        jMode.textContent = 'EMERGENCY HALT';
+        jMode.className = 'badge bg-danger';
       } else if (sig.mode === 'MANUAL') {
-        adminModeText.innerHTML = '<span class="badge bg-warning text-dark"><i class="fa-solid fa-hand me-1"></i> MANUAL OVERRIDE</span>';
+        jMode.textContent = 'MANUAL OVERRIDE';
+        jMode.className = 'badge bg-warning text-dark';
       } else {
-        adminModeText.innerHTML = '<span class="badge bg-success"><i class="fa-solid fa-arrows-rotate me-1"></i> AUTO CYCLE</span>';
+        jMode.textContent = 'AUTO CYCLE';
+        jMode.className = 'badge bg-success';
       }
     }
   }
 
-  function fetchLiveSignal() {
+  function updateAllJunctionsUI(junctions) {
+    if (!junctions || !Array.isArray(junctions)) return;
+    junctions.forEach(sig => updateSingleJunctionUI(sig));
+
+    // Global Status
+    const anyEmerg = junctions.some(j => j.emergency_mode === 1);
+    const anyManual = junctions.some(j => j.mode === 'MANUAL');
+    const globalStatusText = document.getElementById('globalStatusText');
+    if (globalStatusText) {
+      if (anyEmerg) {
+        globalStatusText.textContent = 'EMERGENCY';
+        globalStatusText.className = 'fw-bold text-danger fs-4 text-truncate';
+      } else if (anyManual) {
+        globalStatusText.textContent = 'MANUAL CONTROL';
+        globalStatusText.className = 'fw-bold text-warning fs-4 text-truncate';
+      } else {
+        globalStatusText.textContent = 'AUTO-SYNC';
+        globalStatusText.className = 'fw-bold text-success fs-4 text-truncate';
+      }
+    }
+  }
+
+  function fetchLiveJunctions() {
     fetch('/api/signals/state')
       .then(res => res.json())
       .then(data => {
-        if (data.status === 'success') {
-          updateJunctionUI(data.signal);
+        if (data.status === 'success' && data.junctions) {
+          updateAllJunctionsUI(data.junctions);
         }
       })
       .catch(() => {});
   }
 
-  // Poll junction state every 2 seconds
-  fetchLiveSignal();
-  setInterval(fetchLiveSignal, 2000);
+  // Poll junction states every 2 seconds
+  fetchLiveJunctions();
+  setInterval(fetchLiveJunctions, 2000);
 
   // -----------------------------------------------------------------
-  // 3. PREDICTION LOG SEARCH & REFRESH
+  // 3. GALLERY SIGN MANAGEMENT (ADD & REMOVE)
   // -----------------------------------------------------------------
 
-  if (logSearchInput && logsTableBody) {
-    logSearchInput.addEventListener('input', (e) => {
-      const query = e.target.value.toLowerCase();
-      const rows = logsTableBody.querySelectorAll('tr');
-      rows.forEach(row => {
-        const text = row.innerText.toLowerCase();
-        row.style.display = text.includes(query) ? '' : 'none';
-      });
-    });
-  }
+  const addSignForm = document.getElementById('addSignForm');
+  const addSignModalElem = document.getElementById('addSignModal');
+  const adminGalleryBody = document.getElementById('adminGalleryBody');
+  const adminGalleryCount = document.getElementById('adminGalleryCount');
+  const adminGallerySearch = document.getElementById('adminGallerySearch');
+  const adminGalleryFilterBtns = document.querySelectorAll('#adminGalleryFilters .gallery-filter-btn');
+  let activeFilter = 'all';
 
-  if (refreshLogsBtn) {
-    refreshLogsBtn.addEventListener('click', () => {
-      fetch('/admin/api/logs?limit=50')
+  // Add Sign Form Submission
+  if (addSignForm) {
+    addSignForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const formData = new FormData(addSignForm);
+
+      const submitBtn = document.getElementById('btnSubmitAddSign');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+      }
+
+      fetch('/admin/api/gallery/add', {
+        method: 'POST',
+        body: formData
+      })
         .then(res => res.json())
         .then(data => {
           if (data.status === 'success') {
-            renderLogsTable(data.logs);
-            showToast('Logs refreshed successfully', 'info');
+            showToast(data.message || 'New sign added successfully!', 'success');
+            // Hide modal
+            if (addSignModalElem && typeof bootstrap !== 'undefined') {
+              const modalInst = bootstrap.Modal.getInstance(addSignModalElem);
+              if (modalInst) modalInst.hide();
+            }
+            addSignForm.reset();
+            // Reload page to reflect updated gallery table
+            setTimeout(() => window.location.reload(), 900);
+          } else {
+            showToast(data.error || 'Failed to add sign', 'danger');
+          }
+        })
+        .catch(err => showToast(`Upload error: ${err.message}`, 'danger'))
+        .finally(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1"></i> Save to Gallery';
           }
         });
     });
   }
 
-  function renderLogsTable(logs) {
-    if (!logsTableBody) return;
-    logsTableBody.innerHTML = '';
-    logs.forEach(log => {
-      const tr = document.createElement('tr');
-      const confPct = Math.round(log.confidence * 100);
-      tr.innerHTML = `
-        <td class="text-muted small">#${log.id}</td>
-        <td class="small">${log.timestamp}</td>
-        <td><span class="badge bg-dark border border-secondary text-info">${log.source}</span></td>
-        <td class="small text-truncate" style="max-width: 140px;">${log.image_name}</td>
-        <td><span class="fw-bold text-white">${log.predicted_class.replace(/_/g, ' ')}</span></td>
-        <td>
-          <div class="d-flex align-items-center gap-2">
-            <div class="progress flex-grow-1" style="height: 6px; width: 60px; background: rgba(55,65,81,0.5);">
-              <div class="progress-bar bg-primary" style="width: ${confPct}%"></div>
-            </div>
-            <span class="small">${confPct}%</span>
-          </div>
-        </td>
-        <td class="small text-secondary">${log.model_used}</td>
-        <td class="small text-muted">${log.latency_ms} ms</td>
-        <td class="small"><span class="badge bg-secondary">${log.action_recommended}</span></td>
-      `;
-      logsTableBody.appendChild(tr);
+  // Delete Sign Click Handling
+  function attachDeleteListeners() {
+    document.querySelectorAll('.btn-delete-sign').forEach(btn => {
+      btn.onclick = () => {
+        const itemId = btn.getAttribute('data-id');
+        const signName = btn.getAttribute('data-name');
+        if (confirm(`⚠️ Are you sure you want to remove '${signName}' from the public gallery?`)) {
+          fetch(`/admin/api/gallery/delete/${itemId}`, {
+            method: 'POST'
+          })
+            .then(res => res.json())
+            .then(data => {
+              if (data.status === 'success') {
+                showToast(`'${signName}' removed from gallery.`, 'info');
+                const row = document.getElementById(`sign-row-${itemId}`);
+                if (row) {
+                  row.style.transition = 'all 0.3s ease';
+                  row.style.opacity = '0';
+                  setTimeout(() => row.remove(), 300);
+                }
+                if (adminGalleryCount) {
+                  const curr = parseInt(adminGalleryCount.textContent) || 0;
+                  adminGalleryCount.textContent = Math.max(0, curr - 1);
+                }
+              } else {
+                showToast(data.error || 'Failed to remove sign', 'danger');
+              }
+            })
+            .catch(err => showToast(`Delete error: ${err.message}`, 'danger'));
+        }
+      };
     });
   }
+
+  attachDeleteListeners();
+
+  // Search & Filter Gallery Signs
+  function filterAdminGallery() {
+    const query = (adminGallerySearch ? adminGallerySearch.value : '').toLowerCase().trim();
+    const rows = adminGalleryBody ? adminGalleryBody.querySelectorAll('tr') : [];
+
+    rows.forEach(row => {
+      const cat = (row.getAttribute('data-category') || '').toLowerCase();
+      const name = (row.getAttribute('data-name') || '').toLowerCase();
+
+      const matchesCat = (activeFilter === 'all' || cat === activeFilter);
+      const matchesSearch = (!query || name.includes(query) || cat.includes(query));
+
+      if (matchesCat && matchesSearch) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  if (adminGallerySearch) {
+    adminGallerySearch.addEventListener('input', filterAdminGallery);
+  }
+
+  adminGalleryFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      adminGalleryFilterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.getAttribute('data-filter') || 'all';
+      filterAdminGallery();
+    });
+  });
 
   // -----------------------------------------------------------------
   // 4. TOAST NOTIFICATION UTILITY
@@ -215,7 +324,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const toast = document.createElement('div');
-    toast.className = `alert alert-${type} py-2 px-3 shadow mb-2 small d-flex align-items-center gap-2`;
+    toast.className = `alert alert-${type} py-2 px-3 shadow mb-2 small d-flex align-items-center gap-2 text-white border-0`;
+    toast.style.background = type === 'success' ? '#059669' : type === 'danger' ? '#dc2626' : '#2563eb';
     toast.style.minWidth = '260px';
     toast.innerHTML = `<i class="fa-solid fa-bell"></i> <span>${message}</span>`;
     container.appendChild(toast);
@@ -226,4 +336,5 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => toast.remove(), 400);
     }, 2800);
   }
+
 });
