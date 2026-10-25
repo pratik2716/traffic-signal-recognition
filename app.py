@@ -36,6 +36,9 @@ import database as db
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "traffic_ml_secure_session_key_2026")
 
+import socket
+import argparse
+
 # Configurations
 UPLOAD_FOLDER = os.path.join(PROJECT_ROOT, "data", "uploads")
 SAMPLES_FOLDER = os.path.join(PROJECT_ROOT, "data", "samples")
@@ -381,12 +384,38 @@ def admin_model_matrix():
     return send_from_directory(MODELS_FOLDER, "confusion_matrix.png")
 
 
+def find_free_port(start_port=5050, max_tries=50):
+    """
+    Finds the first available port starting from start_port.
+    Prevents WinError 10048 or port collision with other local projects.
+    """
+    for port in range(start_port, start_port + max_tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(('127.0.0.1', port)) != 0:
+                return port
+    return start_port
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="Traffic Signal Recognition Server")
+    parser.add_argument("--port", "-p", type=int, default=None, help="Port to run the server on (default: 5050)")
+    parser.add_argument("--host", "-H", type=str, default="0.0.0.0", help="Host address (default: 0.0.0.0)")
+    args = parser.parse_args()
+
+    # Determine desired port avoiding port 5000
+    if args.port is not None:
+        selected_port = args.port
+    elif "PORT" in os.environ:
+        selected_port = int(os.environ["PORT"])
+    else:
+        selected_port = find_free_port(start_port=5050)
+
     print("="*60)
     print("🚦 TRAFFIC SIGNAL RECOGNITION SERVER")
     print("------------------------------------------------------------")
-    print("Public User Dashboard: http://127.0.0.1:5000/")
-    print("Admin Portal URL:      http://127.0.0.1:5000/admin")
+    print(f"Public User Dashboard: http://127.0.0.1:{selected_port}/")
+    print(f"Admin Portal URL:      http://127.0.0.1:{selected_port}/admin")
     print("Default Admin Login:   Username: admin | Password: admin")
+    print(f"Port Setting:          Port {selected_port} (Port 5000 is preserved for your other project)")
     print("="*60)
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host=args.host, port=selected_port, debug=True)

@@ -130,11 +130,12 @@ python ml_pipeline/model_trainer.py
 ```bash
 python app.py
 ```
+*(By default, the server runs on **Port 5050** to avoid conflicts with other local projects on port 5000. You can also specify any custom port using `python app.py --port 5050` or setting the `PORT` environment variable).*
 
 ### 5. Accessing the Application
 
 - **Public Dashboard**: Open your web browser and visit:  
-  `http://127.0.0.1:5000/`  
+  `http://127.0.0.1:5050/`  
   *(Notice: No admin button or user login button is present on the interface).*
   - **📁 Upload Image**: Drag & drop road sign or traffic signal photos.
   - **📷 Live Camera**: Use mobile or desktop webcam with camera rotation toggle.
@@ -143,7 +144,7 @@ python app.py
   - **🔊 Audio Alert (ADAS)**: Synthesized driver chimes and voice alerts upon recognizing signals and signs.
 
 - **Admin Control Room**: Directly navigate in your URL bar to:  
-  `http://127.0.0.1:5000/admin`  
+  `http://127.0.0.1:5050/admin`  
   - **Username**: `admin`
   - **Password**: `admin`
 
