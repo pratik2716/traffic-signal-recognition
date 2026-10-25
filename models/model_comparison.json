@@ -1,0 +1,29 @@
+{
+  "svm": {
+    "name": "Support Vector Machine (RBF Kernel)",
+    "accuracy": 0.9340277777777778,
+    "macro_f1": 0.934261827427223,
+    "weighted_f1": 0.9342618274272227,
+    "train_time_sec": 4.05,
+    "eval_latency_ms": 1.16,
+    "model_path": "models\\svm_model.joblib"
+  },
+  "random_forest": {
+    "name": "Random Forest Classifier",
+    "accuracy": 0.9444444444444444,
+    "macro_f1": 0.9440559440559441,
+    "weighted_f1": 0.9440559440559441,
+    "train_time_sec": 0.53,
+    "eval_latency_ms": 0.13,
+    "model_path": "models\\random_forest_model.joblib"
+  },
+  "knn": {
+    "name": "K-Nearest Neighbors (k=5)",
+    "accuracy": 0.7673611111111112,
+    "macro_f1": 0.771803000085744,
+    "weighted_f1": 0.7718030000857441,
+    "train_time_sec": 0.0,
+    "eval_latency_ms": 6.2,
+    "model_path": "models\\knn_model.joblib"
+  }
+}

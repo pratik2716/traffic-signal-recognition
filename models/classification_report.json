@@ -1,0 +1,87 @@
+{
+  "Give_Way": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Green_Signal": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "No_Entry": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Pedestrian_Crossing": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Pedestrian_Signal_Stop": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Pedestrian_Signal_Walk": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Red_Signal": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Speed_Limit_40": {
+    "precision": 0.6428571428571429,
+    "recall": 0.75,
+    "f1-score": 0.6923076923076923,
+    "support": 24.0
+  },
+  "Speed_Limit_60": {
+    "precision": 0.7,
+    "recall": 0.5833333333333334,
+    "f1-score": 0.6363636363636364,
+    "support": 24.0
+  },
+  "Stop_Sign": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Turn_Right_Mandatory": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "Yellow_Signal": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 24.0
+  },
+  "accuracy": 0.9444444444444444,
+  "macro avg": {
+    "precision": 0.9452380952380951,
+    "recall": 0.9444444444444445,
+    "f1-score": 0.9440559440559441,
+    "support": 288.0
+  },
+  "weighted avg": {
+    "precision": 0.9452380952380953,
+    "recall": 0.9444444444444444,
+    "f1-score": 0.9440559440559441,
+    "support": 288.0
+  }
+}

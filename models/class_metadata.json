@@ -1,0 +1,74 @@
+{
+  "Red_Signal": {
+    "type": "signal",
+    "action": "STOP IMMEDIATELY",
+    "desc": "Traffic Light Red - Vehicles must halt before stop line",
+    "color": "#ef4444"
+  },
+  "Yellow_Signal": {
+    "type": "signal",
+    "action": "CAUTION / PREPARE TO STOP",
+    "desc": "Traffic Light Amber - Clear junction if safe, do not accelerate",
+    "color": "#f59e0b"
+  },
+  "Green_Signal": {
+    "type": "signal",
+    "action": "PROCEED WITH CAUTION",
+    "desc": "Traffic Light Green - Proceed through intersection along road path",
+    "color": "#10b981"
+  },
+  "Pedestrian_Signal_Stop": {
+    "type": "signal",
+    "action": "PEDESTRIAN HALT",
+    "desc": "Pedestrian Red Signal - Do not cross roadway",
+    "color": "#dc2626"
+  },
+  "Pedestrian_Signal_Walk": {
+    "type": "signal",
+    "action": "PEDESTRIAN CROSSING ALLOWED",
+    "desc": "Pedestrian Green Signal - Safe crosswalk phase active",
+    "color": "#059669"
+  },
+  "Stop_Sign": {
+    "type": "sign",
+    "action": "MANDATORY STOP",
+    "desc": "Octagonal Stop Sign - Come to a complete stop and yield",
+    "color": "#b91c1c"
+  },
+  "Give_Way": {
+    "type": "sign",
+    "action": "YIELD / GIVE WAY",
+    "desc": "Inverted Triangular Sign - Give way to traffic on main road",
+    "color": "#dc2626"
+  },
+  "Speed_Limit_40": {
+    "type": "sign",
+    "action": "MAX SPEED 40 KM/H",
+    "desc": "Regulatory Speed Limit 40 - Urban / congested road corridor",
+    "color": "#dc2626"
+  },
+  "Speed_Limit_60": {
+    "type": "sign",
+    "action": "MAX SPEED 60 KM/H",
+    "desc": "Regulatory Speed Limit 60 - Arterial highway / bypass corridor",
+    "color": "#dc2626"
+  },
+  "Pedestrian_Crossing": {
+    "type": "sign",
+    "action": "YIELD TO PEDESTRIANS",
+    "desc": "Cautionary Sign - Pedestrian crossing ahead, reduce speed",
+    "color": "#f59e0b"
+  },
+  "No_Entry": {
+    "type": "sign",
+    "action": "NO ENTRY / DO NOT ENTER",
+    "desc": "Prohibitory Sign - Traffic prohibited in this direction",
+    "color": "#b91c1c"
+  },
+  "Turn_Right_Mandatory": {
+    "type": "sign",
+    "action": "TURN RIGHT",
+    "desc": "Mandatory Sign - Vehicles must take right turn ahead",
+    "color": "#2563eb"
+  }
+}

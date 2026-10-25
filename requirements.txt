@@ -1,0 +1,16 @@
+# Core Web Framework
+Flask>=3.1.0
+Werkzeug>=3.1.0
+
+# Classical Machine Learning & Computer Vision
+numpy>=2.0.0
+scipy>=1.15.0
+scikit-learn>=1.6.0
+scikit-image>=0.25.0
+opencv-python>=4.10.0
+Pillow>=11.0.0
+joblib>=1.4.0
+
+# Visualizations & Metrics
+matplotlib>=3.10.0
+seaborn>=0.13.0

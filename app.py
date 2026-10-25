@@ -1,0 +1,392 @@
+"""
+Traffic Signal Recognition & Intelligent Urban Traffic Control System.
+Classical Machine Learning Web Application with Flask.
+
+Features:
+- Pure Classical Machine Learning inference (HOG + HSV Color Histograms + LBP + SVM / Random Forest)
+- Real-time explainability visualizations (HOG orientations, edge detection, color spectrum)
+- Interactive Live Signal Junction Controller for traffic authorities
+- Hidden URL-only Admin Command Center (/admin) with zero public navigation buttons
+- Complete SQLite logging and analytical diagnostics
+"""
+
+import os
+import sys
+import io
+import csv
+import json
+import time
+from datetime import datetime
+from flask import (
+    Flask, render_template, request, jsonify,
+    redirect, url_for, session, send_file, send_from_directory
+)
+from werkzeug.utils import secure_filename
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from ml_pipeline.predictor import TrafficSignalPredictor
+from ml_pipeline.dataset_generator import CLASSES
+import database as db
+
+# Initialize Flask App
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "traffic_ml_secure_session_key_2026")
+
+# Configurations
+UPLOAD_FOLDER = os.path.join(PROJECT_ROOT, "data", "uploads")
+SAMPLES_FOLDER = os.path.join(PROJECT_ROOT, "data", "samples")
+MODELS_FOLDER = os.path.join(PROJECT_ROOT, "models")
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(SAMPLES_FOLDER, exist_ok=True)
+
+# Initialize ML Predictor
+print("Loading Classical Machine Learning Models...")
+predictor = TrafficSignalPredictor(models_dir=MODELS_FOLDER)
+print("ML Models & Scalers Loaded Successfully!")
+
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+# -------------------------------------------------------------
+# PUBLIC USER DASHBOARD (NO ADMIN / LOGIN BUTTONS AS REQUESTED)
+# -------------------------------------------------------------
+
+@app.route('/')
+def index():
+    """
+    Public interactive dashboard for Traffic Signal & Sign Recognition.
+    Contains NO admin button and NO login button.
+    """
+    # Load sample images for 1-click testing
+    samples = []
+    if os.path.exists(SAMPLES_FOLDER):
+        for f in sorted(os.listdir(SAMPLES_FOLDER)):
+            if f.lower().endswith(('.jpg', '.png')) and not f.endswith('_real.jpg'):
+                class_key = f.replace('.jpg', '').replace('.png', '')
+                meta = CLASSES.get(class_key, {})
+                samples.append({
+                    "filename": f,
+                    "class_name": class_key,
+                    "display_name": class_key.replace('_', ' '),
+                    "type": meta.get("type", "sign"),
+                    "action": meta.get("action", ""),
+                    "color": meta.get("color", "#3b82f6")
+                })
+    return render_template('index.html', samples=samples)
+
+
+@app.route('/api/samples/<filename>')
+def serve_sample(filename):
+    """
+    Serves preloaded sample images for the test gallery.
+    """
+    return send_from_directory(SAMPLES_FOLDER, filename)
+
+
+@app.route('/api/predict', methods=['POST'])
+def predict():
+    """
+    Inference API for image uploads, sample tests, or webcam frame captures.
+    """
+    client_ip = request.remote_addr or "127.0.0.1"
+    model_choice = request.form.get("model", "rf")
+    source = request.form.get("source", "upload")
+    image_name = "unknown.jpg"
+
+    img_input = None
+
+    # Case A: JSON base64 frame (webcam)
+    if request.is_json:
+        data = request.get_json()
+        img_input = data.get("image")
+        model_choice = data.get("model", "rf")
+        source = data.get("source", "webcam")
+        image_name = f"webcam_{int(time.time())}.jpg"
+    # Case B: File upload via multipart/form-data
+    elif 'file' in request.files:
+        file = request.files['file']
+        if file and file.filename != '':
+            if not allowed_file(file.filename):
+                return jsonify({"error": "Unsupported file format. Use JPG, PNG or WebP"}), 400
+            safe_name = secure_filename(file.filename)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            image_name = f"{timestamp}_{safe_name}"
+            save_path = os.path.join(UPLOAD_FOLDER, image_name)
+            file.save(save_path)
+            img_input = save_path
+    # Case C: Sample image selection by filename
+    elif 'sample_name' in request.form:
+        sample_name = secure_filename(request.form.get('sample_name'))
+        sample_path = os.path.join(SAMPLES_FOLDER, sample_name)
+        if os.path.exists(sample_path):
+            img_input = sample_path
+            image_name = sample_name
+            source = "gallery"
+
+    if img_input is None:
+        return jsonify({"error": "No valid image provided for prediction"}), 400
+
+    try:
+        # Run ML inference
+        result = predictor.predict(img_input, model_key=model_choice, explain=True)
+
+        # Log prediction to SQLite
+        db.log_prediction(
+            client_ip=client_ip,
+            source=source,
+            image_name=image_name,
+            predicted_class=result["predicted_class"],
+            confidence=result["confidence"],
+            model_used=result["model_name"],
+            latency_ms=result["latency_ms"],
+            action=result["action"]
+        )
+
+        return jsonify({
+            "status": "success",
+            "data": result
+        })
+
+    except Exception as e:
+        return jsonify({"error": f"ML processing error: {str(e)}"}), 500
+
+
+@app.route('/api/signals/state', methods=['GET'])
+def get_signal_state():
+    """
+    Returns the real-time state of the traffic junction signals.
+    """
+    state = db.get_junction_state("JN-MAIN")
+    return jsonify({"status": "success", "signal": state})
+
+
+# -------------------------------------------------------------
+# ADMIN AUTHENTICATION & HIDDEN CONTROL PANEL
+# ACCESSIBLE ONLY VIA DIRECT URL PATH (/admin or /admin/login)
+# -------------------------------------------------------------
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    """
+    Dedicated Admin Login Portal.
+    No link or button exists on the public website.
+    """
+    if session.get("admin_logged_in"):
+        return redirect(url_for('admin_dashboard'))
+
+    error_msg = None
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+
+        admin_user = db.verify_admin_login(username, password)
+        if admin_user:
+            session['admin_logged_in'] = True
+            session['admin_user'] = admin_user['username']
+            session['admin_role'] = admin_user['role']
+            return redirect(url_for('admin_dashboard'))
+        else:
+            error_msg = "Invalid Admin credentials. Access Denied."
+
+    return render_template('admin_login.html', error=error_msg)
+
+
+@app.route('/admin')
+def admin_dashboard():
+    """
+    Protected Admin Control Room.
+    Enables traffic signal handling and data oversight.
+    """
+    if not session.get("admin_logged_in"):
+        return redirect(url_for('admin_login'))
+
+    analytics = db.get_system_analytics()
+    signal_state = db.get_junction_state("JN-MAIN")
+    logs = db.get_all_prediction_logs(limit=50)
+
+    # Load model benchmark comparisons
+    comp_path = os.path.join(MODELS_FOLDER, "model_comparison.json")
+    model_benchmarks = {}
+    if os.path.exists(comp_path):
+        with open(comp_path, "r", encoding="utf-8") as f:
+            model_benchmarks = json.load(f)
+
+    return render_template(
+        'admin_dashboard.html',
+        admin_user=session.get('admin_user', 'Administrator'),
+        analytics=analytics,
+        signal=signal_state,
+        logs=logs,
+        benchmarks=model_benchmarks
+    )
+
+
+@app.route('/admin/logout')
+def admin_logout():
+    """
+    Terminates admin session.
+    """
+    session.pop('admin_logged_in', None)
+    session.pop('admin_user', None)
+    session.pop('admin_role', None)
+    return redirect(url_for('admin_login'))
+
+
+@app.route('/admin/api/signals/override', methods=['POST'])
+def admin_signal_override():
+    """
+    Allows Admin to manually control & override traffic signals:
+    - Switch North-South to Green
+    - Switch East-West to Green
+    - Force All-Red Emergency
+    - Toggle Auto vs Manual Mode
+    - Adjust Green phase timing
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() or {}
+    action = data.get("action")
+
+    curr = db.get_junction_state("JN-MAIN")
+    if not curr:
+        return jsonify({"error": "Junction not found"}), 404
+
+    if action == "force_ns_green":
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            ns_state="GREEN",
+            ew_state="RED",
+            ped_state="DONOTWALK",
+            mode="MANUAL",
+            emergency=0,
+            timer=curr["green_duration"]
+        )
+    elif action == "force_ew_green":
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            ns_state="RED",
+            ew_state="GREEN",
+            ped_state="DONOTWALK",
+            mode="MANUAL",
+            emergency=0,
+            timer=curr["green_duration"]
+        )
+    elif action == "emergency_all_red":
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            ns_state="RED",
+            ew_state="RED",
+            ped_state="DONOTWALK",
+            mode="MANUAL",
+            emergency=1,
+            timer=0
+        )
+    elif action == "pedestrian_walk":
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            ns_state="RED",
+            ew_state="RED",
+            ped_state="WALK",
+            mode="MANUAL",
+            emergency=0,
+            timer=20
+        )
+    elif action == "set_auto_mode":
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            ns_state="GREEN",
+            ew_state="RED",
+            ped_state="DONOTWALK",
+            mode="AUTO",
+            emergency=0,
+            timer=curr["green_duration"]
+        )
+    elif action == "set_duration":
+        new_dur = int(data.get("duration", 30))
+        updated = db.update_junction_state(
+            "JN-MAIN",
+            green_duration=new_dur
+        )
+    else:
+        return jsonify({"error": "Unknown action"}), 400
+
+    return jsonify({"status": "success", "signal": updated})
+
+
+@app.route('/admin/api/logs', methods=['GET'])
+def admin_get_logs():
+    """
+    Fetches real-time prediction logs for admin table.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    limit = request.args.get('limit', 100, type=int)
+    logs = db.get_all_prediction_logs(limit=limit)
+    return jsonify({"status": "success", "logs": logs})
+
+
+@app.route('/admin/export/logs-csv')
+def admin_export_logs_csv():
+    """
+    Generates and downloads CSV file of all prediction logs.
+    """
+    if not session.get("admin_logged_in"):
+        return redirect(url_for('admin_login'))
+
+    logs = db.get_all_prediction_logs(limit=1000)
+
+    si = io.StringIO()
+    cw = csv.writer(si)
+    cw.writerow([
+        "Log ID", "Timestamp", "Client IP", "Source", "Image Name",
+        "Predicted Class", "Confidence", "Model Used", "Latency (ms)", "Recommended Action"
+    ])
+
+    for row in logs:
+        cw.writerow([
+            row["id"], row["timestamp"], row["client_ip"], row["source"],
+            row["image_name"], row["predicted_class"], f"{row['confidence']*100:.2f}%",
+            row["model_used"], row["latency_ms"], row["action_recommended"]
+        ])
+
+    output = io.BytesIO()
+    output.write(si.getvalue().encode('utf-8'))
+    output.seek(0)
+
+    return send_file(
+        output,
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name=f"traffic_signal_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    )
+
+
+@app.route('/admin/model-matrix')
+def admin_model_matrix():
+    """
+    Serves confusion matrix image.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+    return send_from_directory(MODELS_FOLDER, "confusion_matrix.png")
+
+
+if __name__ == '__main__':
+    print("="*60)
+    print("🚦 TRAFFIC SIGNAL RECOGNITION SERVER")
+    print("------------------------------------------------------------")
+    print("Public User Dashboard: http://127.0.0.1:5000/")
+    print("Admin Portal URL:      http://127.0.0.1:5000/admin")
+    print("Default Admin Login:   Username: admin | Password: admin")
+    print("="*60)
+    app.run(host="0.0.0.0", port=5000, debug=True)

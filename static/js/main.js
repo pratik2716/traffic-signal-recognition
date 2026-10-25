@@ -1,0 +1,404 @@
+/**
+ * Frontend JavaScript for Traffic Signal Recognition Dashboard.
+ * Handles file uploads, webcam streaming, gallery selection,
+ * real-time ML inference rendering, and explainable feature visualizations.
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Elements
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const previewImg = document.getElementById('previewImg');
+  const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+  const modelSelect = document.getElementById('modelSelect');
+
+  // Result Elements
+  const emptyState = document.getElementById('emptyState');
+  const resultState = document.getElementById('resultState');
+  const predictedClassElem = document.getElementById('predictedClass');
+  const confidenceBadge = document.getElementById('confidenceBadge');
+  const actionHud = document.getElementById('actionHud');
+  const actionText = document.getElementById('actionText');
+  const actionDesc = document.getElementById('actionDesc');
+  const latencyBadge = document.getElementById('latencyBadge');
+  const topProbContainer = document.getElementById('topProbContainer');
+
+  // Visualization Elements
+  const visPreprocessed = document.getElementById('visPreprocessed');
+  const visHog = document.getElementById('visHog');
+  const visEdges = document.getElementById('visEdges');
+  const featureDimBadge = document.getElementById('featureDimBadge');
+
+  // Webcam Elements
+  const videoElem = document.getElementById('webcamVideo');
+  const captureBtn = document.getElementById('captureBtn');
+  const autoScanToggle = document.getElementById('autoScanToggle');
+  const canvasElem = document.getElementById('webcamCanvas');
+  let webcamStream = null;
+  let autoScanInterval = null;
+
+  // Junction Signal Widget Elements
+  const widgetNsRed = document.getElementById('widgetNsRed');
+  const widgetNsYellow = document.getElementById('widgetNsYellow');
+  const widgetNsGreen = document.getElementById('widgetNsGreen');
+  const widgetTimer = document.getElementById('widgetTimer');
+  const widgetModeBadge = document.getElementById('widgetModeBadge');
+
+  // -----------------------------------------------------------------
+  // 1. FILE UPLOAD & DRAG-AND-DROP
+  // -----------------------------------------------------------------
+
+  if (dropzone && fileInput) {
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileSelect(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+  }
+
+  function handleFileSelect(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      previewImg.classList.remove('d-none');
+      uploadPlaceholder.classList.add('d-none');
+
+      // Execute ML Prediction
+      uploadAndPredict(file);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function uploadAndPredict(file) {
+    showLoading();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('model', modelSelect.value);
+    formData.append('source', 'upload');
+
+    fetch('/api/predict', {
+      method: 'POST',
+      body: formData
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          renderPrediction(data.data);
+        } else {
+          showError(data.error || 'Prediction failed');
+        }
+      })
+      .catch(err => {
+        showError('Network error connecting to ML backend: ' + err.message);
+      });
+  }
+
+  // -----------------------------------------------------------------
+  // 2. ONE-CLICK GALLERY SAMPLES
+  // -----------------------------------------------------------------
+
+  const sampleItems = document.querySelectorAll('.sample-item');
+  sampleItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const filename = item.getAttribute('data-filename');
+      if (!filename) return;
+
+      // Update preview
+      previewImg.src = `/api/samples/${filename}`;
+      previewImg.classList.remove('d-none');
+      uploadPlaceholder.classList.add('d-none');
+
+      showLoading();
+      const formData = new FormData();
+      formData.append('sample_name', filename);
+      formData.append('model', modelSelect.value);
+      formData.append('source', 'gallery');
+
+      fetch('/api/predict', {
+        method: 'POST',
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            renderPrediction(data.data);
+          } else {
+            showError(data.error || 'Sample prediction error');
+          }
+        })
+        .catch(err => showError('Failed to evaluate sample: ' + err.message));
+    });
+  });
+
+  // Re-run prediction if model is switched
+  if (modelSelect) {
+    modelSelect.addEventListener('change', () => {
+      if (previewImg.src && !previewImg.classList.contains('d-none')) {
+        // Re-predict current image
+        showLoading();
+        const formData = new FormData();
+        formData.append('image_url', previewImg.src);
+        formData.append('model', modelSelect.value);
+        // If file input has file, use it
+        if (fileInput.files && fileInput.files[0]) {
+          formData.append('file', fileInput.files[0]);
+        } else {
+          // Use base64 or source
+          fetch(previewImg.src)
+            .then(res => res.blob())
+            .then(blob => {
+              formData.append('file', blob, 'sample.jpg');
+              return fetch('/api/predict', { method: 'POST', body: formData });
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (data.status === 'success') renderPrediction(data.data);
+            });
+        }
+      }
+    });
+  }
+
+  // -----------------------------------------------------------------
+  // 3. LIVE WEBCAM & CONTINUOUS SCANNING
+  // -----------------------------------------------------------------
+
+  const webcamTab = document.getElementById('pills-webcam-tab');
+  if (webcamTab) {
+    webcamTab.addEventListener('shown.bs.tab', () => {
+      startWebcam();
+    });
+  }
+
+  const uploadTab = document.getElementById('pills-upload-tab');
+  if (uploadTab) {
+    uploadTab.addEventListener('shown.bs.tab', () => {
+      stopWebcam();
+    });
+  }
+
+  function startWebcam() {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 320 } })
+        .then(stream => {
+          webcamStream = stream;
+          videoElem.srcObject = stream;
+        })
+        .catch(err => {
+          console.warn('Webcam access unavailable or denied:', err);
+          document.getElementById('webcamNotice').textContent = 
+            'Webcam not accessible (check browser permissions or connect a camera).';
+        });
+    }
+  }
+
+  function stopWebcam() {
+    if (webcamStream) {
+      webcamStream.getTracks().forEach(track => track.stop());
+      webcamStream = null;
+    }
+    if (autoScanInterval) {
+      clearInterval(autoScanInterval);
+      autoScanInterval = null;
+      if (autoScanToggle) autoScanToggle.checked = false;
+    }
+  }
+
+  if (captureBtn) {
+    captureBtn.addEventListener('click', () => {
+      captureAndPredict();
+    });
+  }
+
+  if (autoScanToggle) {
+    autoScanToggle.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        autoScanInterval = setInterval(() => {
+          captureAndPredict();
+        }, 1400);
+      } else {
+        if (autoScanInterval) {
+          clearInterval(autoScanInterval);
+          autoScanInterval = null;
+        }
+      }
+    });
+  }
+
+  function captureAndPredict() {
+    if (!videoElem || videoElem.readyState !== videoElem.HAVE_ENOUGH_DATA) return;
+
+    canvasElem.width = videoElem.videoWidth || 320;
+    canvasElem.height = videoElem.videoHeight || 320;
+    const ctx = canvasElem.getContext('2d');
+    ctx.drawImage(videoElem, 0, 0, canvasElem.width, canvasElem.height);
+    const dataUrl = canvasElem.toDataURL('image/jpeg', 0.85);
+
+    // Update main preview
+    previewImg.src = dataUrl;
+    previewImg.classList.remove('d-none');
+    uploadPlaceholder.classList.add('d-none');
+
+    fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: dataUrl,
+        model: modelSelect.value,
+        source: 'webcam'
+      })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          renderPrediction(data.data);
+        }
+      })
+      .catch(err => console.error('Webcam scan error:', err));
+  }
+
+  // -----------------------------------------------------------------
+  // 4. RENDER PREDICTION & EXPLAINABILITY
+  // -----------------------------------------------------------------
+
+  function showLoading() {
+    emptyState.classList.add('d-none');
+    resultState.classList.remove('d-none');
+    predictedClassElem.textContent = 'Processing ML Pipeline...';
+    confidenceBadge.textContent = 'Analyzing...';
+    latencyBadge.textContent = '-- ms';
+  }
+
+  function showError(msg) {
+    emptyState.classList.add('d-none');
+    resultState.classList.remove('d-none');
+    predictedClassElem.textContent = 'Recognition Error';
+    actionText.textContent = msg;
+    actionHud.className = 'action-hud stop';
+  }
+
+  function renderPrediction(data) {
+    emptyState.classList.add('d-none');
+    resultState.classList.remove('d-none');
+
+    // Predicted Class & Confidence
+    predictedClassElem.textContent = data.display_name;
+    confidenceBadge.textContent = `${data.confidence_pct} Conf`;
+    confidenceBadge.style.backgroundColor = data.theme_color;
+    latencyBadge.textContent = `${data.latency_ms} ms (Classical ML)`;
+
+    // Action HUD styling
+    actionText.textContent = data.action;
+    actionDesc.textContent = data.description;
+    actionHud.className = 'action-hud';
+    if (data.action.includes('STOP') || data.action.includes('HALT') || data.action.includes('NO ENTRY')) {
+      actionHud.classList.add('stop');
+    } else if (data.action.includes('CAUTION') || data.action.includes('PREPARE') || data.action.includes('PEDESTRIAN')) {
+      actionHud.classList.add('caution');
+    } else {
+      actionHud.classList.add('go');
+    }
+
+    // Top-3 Probabilities
+    topProbContainer.innerHTML = '';
+    if (data.top_predictions && data.top_predictions.length > 0) {
+      data.top_predictions.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'mb-2';
+        const pct = Math.round(item.probability * 100);
+        row.innerHTML = `
+          <div class="d-flex justify-content-between text-sm mb-1" style="font-size: 0.8rem;">
+            <span>${item.display_name}</span>
+            <span class="text-muted">${item.confidence_pct}</span>
+          </div>
+          <div class="progress" style="height: 6px; background: rgba(55, 65, 81, 0.6);">
+            <div class="progress-bar" style="width: ${pct}%; background-color: ${data.theme_color};"></div>
+          </div>
+        `;
+        topProbContainer.appendChild(row);
+      });
+    }
+
+    // Feature Visualizations (Explainability)
+    if (data.visualizations) {
+      if (data.visualizations.preprocessed_b64) {
+        visPreprocessed.src = data.visualizations.preprocessed_b64;
+      }
+      if (data.visualizations.hog_map_b64) {
+        visHog.src = data.visualizations.hog_map_b64;
+      }
+      if (data.visualizations.edges_b64) {
+        visEdges.src = data.visualizations.edges_b64;
+      }
+      if (data.visualizations.feature_dimension) {
+        featureDimBadge.textContent = `${data.visualizations.feature_dimension} ML Features`;
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------
+  // 5. LIVE JUNCTION SIGNAL POLLING (City Traffic Light Status)
+  // -----------------------------------------------------------------
+
+  function pollJunctionSignal() {
+    fetch('/api/signals/state')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success' && data.signal) {
+          updateSignalWidget(data.signal);
+        }
+      })
+      .catch(() => {});
+  }
+
+  function updateSignalWidget(sig) {
+    if (!widgetNsRed || !widgetNsYellow || !widgetNsGreen) return;
+
+    // Reset all
+    widgetNsRed.classList.remove('active');
+    widgetNsYellow.classList.remove('active');
+    widgetNsGreen.classList.remove('active');
+
+    if (sig.north_south_state === 'RED') {
+      widgetNsRed.classList.add('active');
+    } else if (sig.north_south_state === 'YELLOW') {
+      widgetNsYellow.classList.add('active');
+    } else if (sig.north_south_state === 'GREEN') {
+      widgetNsGreen.classList.add('active');
+    }
+
+    if (widgetTimer) {
+      widgetTimer.textContent = `${sig.timer_remaining}s`;
+    }
+    if (widgetModeBadge) {
+      widgetModeBadge.textContent = sig.mode === 'MANUAL' ? 'MANUAL OVERRIDE' : 'AUTO CYCLE';
+      widgetModeBadge.className = sig.mode === 'MANUAL' ? 'badge bg-warning text-dark' : 'badge bg-success';
+    }
+  }
+
+  // Initial poll and recurring poll every 2.5 seconds
+  pollJunctionSignal();
+  setInterval(pollJunctionSignal, 2500);
+});

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Command Center | Traffic Signal Management</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome 6 Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <!-- Custom Modern CSS -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Admin Top Navigation -->
+  <nav class="navbar navbar-custom">
+    <div class="container-fluid px-lg-4 d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <span class="icon-glow" style="font-size: 1.5rem;">🚨</span>
+        <span class="fw-bold text-white fs-5">Traffic Management Authority</span>
+        <span class="badge bg-danger ms-2 px-2 py-1 small">ADMIN CONSOLE</span>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span class="text-muted small d-none d-md-inline">
+          <i class="fa-solid fa-user-circle me-1 text-primary"></i> {{ admin_user }}
+        </span>
+        <a href="/" target="_blank" class="btn btn-outline-info btn-sm">
+          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Public App
+        </a>
+        <a href="/admin/logout" class="btn btn-outline-danger btn-sm">
+          <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Admin Container -->
+  <main class="container-fluid px-lg-4 py-4">
+
+    <!-- KPI Analytics Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="glass-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted small fw-bold">TOTAL INFERENCES</span>
+            <i class="fa-solid fa-database text-primary"></i>
+          </div>
+          <h3 class="fw-bold text-white mb-0">{{ analytics.total_inferences }}</h3>
+          <span class="text-success small"><i class="fa-solid fa-arrow-trend-up me-1"></i> Live Database Log</span>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="glass-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted small fw-bold">AVG CONFIDENCE</span>
+            <i class="fa-solid fa-bullseye text-success"></i>
+          </div>
+          <h3 class="fw-bold text-white mb-0">{{ analytics.avg_confidence_pct }}%</h3>
+          <span class="text-muted small">Across all predictions</span>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="glass-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted small fw-bold">AVG ML LATENCY</span>
+            <i class="fa-solid fa-bolt text-warning"></i>
+          </div>
+          <h3 class="fw-bold text-white mb-0">{{ analytics.avg_latency_ms }} ms</h3>
+          <span class="text-info small">Classical Feature Extraction</span>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="glass-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted small fw-bold">JUNCTION STATE</span>
+            <i class="fa-solid fa-traffic-light text-danger"></i>
+          </div>
+          <h3 class="fw-bold text-white mb-0" id="adminTimer">{{ signal.timer_remaining }}s</h3>
+          <span id="adminModeText">
+            {% if signal.emergency_mode == 1 %}
+            <span class="badge bg-danger">EMERGENCY ALL-RED</span>
+            {% elif signal.mode == 'MANUAL' %}
+            <span class="badge bg-warning text-dark">MANUAL OVERRIDE</span>
+            {% else %}
+            <span class="badge bg-success">AUTO CYCLE</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN ADMIN CONTROL SECTION -->
+    <div class="row g-4 mb-4">
+
+      <!-- SECTION 1: TRAFFIC SIGNAL CONTROLLER & JUNCTION OVERRIDE -->
+      <div class="col-lg-7">
+        <div class="glass-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+            <div>
+              <h5 class="fw-bold text-white mb-1">
+                <i class="fa-solid fa-sliders text-primary me-2"></i>Traffic Signal Management Console
+              </h5>
+              <p class="text-muted small mb-0">{{ signal.junction_name }}</p>
+            </div>
+            <span class="badge bg-dark border border-secondary text-info">Live Junction Control</span>
+          </div>
+
+          <!-- Interactive 4-Way Junction Visualizer -->
+          <div class="bg-dark p-3 rounded-3 border border-secondary border-opacity-25 mb-4">
+            <div class="row align-items-center text-center g-3">
+              
+              <!-- North-South Corridor -->
+              <div class="col-md-5 border-end border-secondary border-opacity-25">
+                <h6 class="text-muted small fw-bold mb-2">NORTH-SOUTH CORRIDOR</h6>
+                <div class="d-flex justify-content-center align-items-center gap-3">
+                  <div class="signal-housing">
+                    <div id="adminNsRed" class="signal-light red {% if signal.north_south_state == 'RED' %}active{% endif %}"></div>
+                    <div id="adminNsYellow" class="signal-light yellow {% if signal.north_south_state == 'YELLOW' %}active{% endif %}"></div>
+                    <div id="adminNsGreen" class="signal-light green {% if signal.north_south_state == 'GREEN' %}active{% endif %}"></div>
+                  </div>
+                  <div class="text-start">
+                    <span class="small text-muted d-block">State:</span>
+                    <span class="fw-bold fs-5 text-white">{{ signal.north_south_state }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- East-West Corridor -->
+              <div class="col-md-5 border-end border-secondary border-opacity-25">
+                <h6 class="text-muted small fw-bold mb-2">EAST-WEST CORRIDOR</h6>
+                <div class="d-flex justify-content-center align-items-center gap-3">
+                  <div class="signal-housing">
+                    <div id="adminEwRed" class="signal-light red {% if signal.east_west_state == 'RED' %}active{% endif %}"></div>
+                    <div id="adminEwYellow" class="signal-light yellow {% if signal.east_west_state == 'YELLOW' %}active{% endif %}"></div>
+                    <div id="adminEwGreen" class="signal-light green {% if signal.east_west_state == 'GREEN' %}active{% endif %}"></div>
+                  </div>
+                  <div class="text-start">
+                    <span class="small text-muted d-block">State:</span>
+                    <span class="fw-bold fs-5 text-white">{{ signal.east_west_state }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pedestrian Light -->
+              <div class="col-md-2">
+                <h6 class="text-muted small fw-bold mb-2">PEDESTRIAN</h6>
+                <div class="signal-housing d-inline-flex">
+                  <div id="adminPedStop" class="signal-light red {% if signal.pedestrian_state != 'WALK' %}active{% endif %}" title="Do Not Walk" style="width: 24px; height: 24px;"></div>
+                  <div id="adminPedWalk" class="signal-light green {% if signal.pedestrian_state == 'WALK' %}active{% endif %}" title="Walk Phase" style="width: 24px; height: 24px;"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Signal Override Control Buttons -->
+          <label class="form-label text-muted small fw-bold mb-2">
+            <i class="fa-solid fa-hand-pointer me-1 text-warning"></i> MANUAL OVERRIDE ACTIONS:
+          </label>
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <button id="btnNsGreen" class="btn btn-outline-success w-100 py-2 btn-sm text-start">
+                <i class="fa-solid fa-arrow-down-up-across-line me-2"></i> Force North-South Green
+              </button>
+            </div>
+            <div class="col-md-6">
+              <button id="btnEwGreen" class="btn btn-outline-success w-100 py-2 btn-sm text-start">
+                <i class="fa-solid fa-arrows-left-right me-2"></i> Force East-West Green
+              </button>
+            </div>
+            <div class="col-md-6">
+              <button id="btnEmergency" class="btn btn-outline-danger w-100 py-2 btn-sm text-start">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i> All-Red Emergency Halt
+              </button>
+            </div>
+            <div class="col-md-6">
+              <button id="btnPedWalk" class="btn btn-outline-info w-100 py-2 btn-sm text-start">
+                <i class="fa-solid fa-person-walking me-2"></i> Pedestrian Walk Phase (20s)
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top border-secondary border-opacity-25">
+            <button id="btnAutoMode" class="btn btn-primary btn-sm px-3">
+              <i class="fa-solid fa-arrows-rotate me-1"></i> Resume Auto-Cycle Mode
+            </button>
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-muted small">Green Phase Duration:</span>
+              <select id="durationSelect" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: 90px;">
+                <option value="15" {% if signal.green_duration == 15 %}selected{% endif %}>15s</option>
+                <option value="30" {% if signal.green_duration == 30 %}selected{% endif %}>30s</option>
+                <option value="45" {% if signal.green_duration == 45 %}selected{% endif %}>45s</option>
+                <option value="60" {% if signal.green_duration == 60 %}selected{% endif %}>60s</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SECTION 2: MACHINE LEARNING BENCHMARK & DIAGNOSTICS -->
+      <div class="col-lg-5">
+        <div class="glass-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+            <h5 class="fw-bold text-white mb-0">
+              <i class="fa-solid fa-chart-line text-success me-2"></i>Model Benchmark Comparison
+            </h5>
+            <span class="badge bg-primary">Classical ML</span>
+          </div>
+
+          <!-- Benchmark Cards -->
+          <div class="mb-3">
+            {% for key, bench in benchmarks.items() %}
+            <div class="p-3 mb-2 rounded-3 bg-dark border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div>
+                <span class="fw-bold text-white small d-block">{{ bench.name }}</span>
+                <span class="text-muted" style="font-size: 0.75rem;">Latency: {{ bench.eval_latency_ms }} ms/sample</span>
+              </div>
+              <div class="text-end">
+                <span class="badge bg-success" style="font-size: 0.8rem;">{{ "%.1f"|format(bench.accuracy * 100) }}% Acc</span>
+                <span class="text-muted d-block" style="font-size: 0.7rem;">F1: {{ "%.3f"|format(bench.weighted_f1) }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Confusion Matrix Preview -->
+          <div class="mt-3 pt-2 border-top border-secondary border-opacity-25 text-center">
+            <label class="form-label text-muted small fw-bold mb-2">MODEL CONFUSION MATRIX VISUALIZATION</label>
+            <div class="bg-dark p-2 rounded-3 border border-secondary border-opacity-25">
+              <img src="/admin/model-matrix" class="img-fluid rounded-2" alt="Confusion Matrix" style="max-height: 180px; width: 100%; object-fit: contain;">
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECTION 3: SYSTEM PREDICTION LOGS & AUDIT TRAIL -->
+    <div class="row">
+      <div class="col-12">
+        <div class="glass-card p-4">
+          
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+            <div>
+              <h5 class="fw-bold text-white mb-1">
+                <i class="fa-solid fa-list-check text-info me-2"></i>Prediction & Detection Logs
+              </h5>
+              <p class="text-muted small mb-0">Audit trail of all images processed across upload, webcam, and test streams.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <input type="text" id="logSearchInput" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Search logs by class/IP..." style="min-width: 220px;">
+              <button id="refreshLogsBtn" class="btn btn-outline-secondary btn-sm" title="Refresh Logs">
+                <i class="fa-solid fa-arrows-rotate"></i>
+              </button>
+              <a href="/admin/export/logs-csv" class="btn btn-outline-primary btn-sm text-nowrap">
+                <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+              </a>
+            </div>
+          </div>
+
+          <!-- Logs Table -->
+          <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+            <table class="table table-custom table-hover">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Source</th>
+                  <th>Image Ref</th>
+                  <th>Predicted Class</th>
+                  <th>Confidence</th>
+                  <th>Model Used</th>
+                  <th>Latency</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody">
+                {% for log in logs %}
+                <tr>
+                  <td class="text-muted small">#{{ log.id }}</td>
+                  <td class="small">{{ log.timestamp }}</td>
+                  <td><span class="badge bg-dark border border-secondary text-info">{{ log.source }}</span></td>
+                  <td class="small text-truncate" style="max-width: 140px;">{{ log.image_name }}</td>
+                  <td><span class="fw-bold text-white">{{ log.predicted_class.replace('_', ' ') }}</span></td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height: 6px; width: 60px; background: rgba(55,65,81,0.5);">
+                        <div class="progress-bar bg-primary" style="width: {{ (log.confidence * 100)|int }}%"></div>
+                      </div>
+                      <span class="small">{{ (log.confidence * 100)|round|int }}%</span>
+                    </div>
+                  </td>
+                  <td class="small text-secondary">{{ log.model_used }}</td>
+                  <td class="small text-muted">{{ log.latency_ms }} ms</td>
+                  <td class="small"><span class="badge bg-secondary">{{ log.action_recommended }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bootstrap 5 Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Admin Controller JS -->
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
