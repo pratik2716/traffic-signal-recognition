@@ -68,7 +68,7 @@ def index():
     Public interactive dashboard for Traffic Signal & Sign Recognition.
     Contains NO admin button and NO login button.
     """
-    # Load sample images for 1-click testing
+    # Load all Indian road signs and signals for gallery & encyclopedia
     samples = []
     if os.path.exists(SAMPLES_FOLDER):
         for f in sorted(os.listdir(SAMPLES_FOLDER)):
@@ -78,12 +78,18 @@ def index():
                 samples.append({
                     "filename": f,
                     "class_name": class_key,
-                    "display_name": class_key.replace('_', ' '),
-                    "type": meta.get("type", "sign"),
+                    "display_name": meta.get("display_name", class_key.replace('_', ' ')),
+                    "hindi_name": meta.get("hindi_name", ""),
+                    "category": meta.get("category", "general"),
                     "action": meta.get("action", ""),
+                    "meaning": meta.get("meaning", ""),
+                    "penalty": meta.get("penalty", "Standard Discipline"),
+                    "irc_code": meta.get("irc_code", "IRC:67"),
+                    "mva_section": meta.get("mva_section", "Sec 119 MVA"),
+                    "shape": meta.get("shape", ""),
                     "color": meta.get("color", "#3b82f6")
                 })
-    return render_template('index.html', samples=samples)
+    return render_template('index.html', samples=samples, all_classes=CLASSES)
 
 
 @app.route('/api/samples/<filename>')

@@ -16,12 +16,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const emptyState = document.getElementById('emptyState');
   const resultState = document.getElementById('resultState');
   const predictedClassElem = document.getElementById('predictedClass');
+  const predictedHindiName = document.getElementById('predictedHindiName');
   const confidenceBadge = document.getElementById('confidenceBadge');
+  const badgeIrc = document.getElementById('badgeIrc');
+  const badgeMva = document.getElementById('badgeMva');
+  const badgePenalty = document.getElementById('badgePenalty');
+  const btnOpenSignModal = document.getElementById('btnOpenSignModal');
   const actionHud = document.getElementById('actionHud');
   const actionText = document.getElementById('actionText');
   const actionDesc = document.getElementById('actionDesc');
   const latencyBadge = document.getElementById('latencyBadge');
   const topProbContainer = document.getElementById('topProbContainer');
+
+  // Modal Elements (Indian Road Sign Law & Driver Guidelines)
+  const signDetailModalElem = document.getElementById('signDetailModal');
+  const modalSignTitle = document.getElementById('modalSignTitle');
+  const modalHindiTitle = document.getElementById('modalHindiTitle');
+  const modalSignImage = document.getElementById('modalSignImage');
+  const modalCategoryBadge = document.getElementById('modalCategoryBadge');
+  const modalMeaning = document.getElementById('modalMeaning');
+  const modalAction = document.getElementById('modalAction');
+  const modalMva = document.getElementById('modalMva');
+  const modalPenalty = document.getElementById('modalPenalty');
+  const modalIrc = document.getElementById('modalIrc');
+  const modalShape = document.getElementById('modalShape');
+
+  let currentPredictionData = null;
+  let signModalInstance = null;
+  if (signDetailModalElem && typeof bootstrap !== 'undefined') {
+    signModalInstance = bootstrap.Modal.getOrCreateInstance(signDetailModalElem);
+  }
 
   // Visualization Elements
   const visPreprocessed = document.getElementById('visPreprocessed');
@@ -130,10 +154,100 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -----------------------------------------------------------------
-  // 2. ONE-CLICK GALLERY SAMPLES
+  // 2. ONE-CLICK GALLERY SAMPLES & SEARCH/FILTER
   // -----------------------------------------------------------------
 
   const sampleItems = document.querySelectorAll('.sample-item');
+  const gallerySearchInput = document.getElementById('gallerySearchInput');
+  const galleryFilterBtns = document.querySelectorAll('#galleryFilterPills .gallery-filter-btn');
+  let activeGalleryCategory = 'all';
+
+  function applyGalleryFilter() {
+    const query = (gallerySearchInput ? gallerySearchInput.value : '').toLowerCase().trim();
+    sampleItems.forEach(item => {
+      const cat = (item.getAttribute('data-category') || '').toLowerCase();
+      const disp = (item.getAttribute('data-display') || '').toLowerCase();
+      const hindi = (item.getAttribute('data-hindi') || '').toLowerCase();
+      const meaning = (item.getAttribute('data-meaning') || '').toLowerCase();
+      const irc = (item.getAttribute('data-irc') || '').toLowerCase();
+      const fullText = `${disp} ${hindi} ${cat} ${meaning} ${irc}`;
+
+      const matchesCat = (activeGalleryCategory === 'all' || cat === activeGalleryCategory);
+      const matchesSearch = (!query || fullText.includes(query));
+
+      if (matchesCat && matchesSearch) {
+        item.style.display = '';
+      } else {
+        item.style.display = 'none';
+      }
+    });
+  }
+
+  if (gallerySearchInput) {
+    gallerySearchInput.addEventListener('input', applyGalleryFilter);
+  }
+
+  galleryFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      galleryFilterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeGalleryCategory = btn.getAttribute('data-filter') || 'all';
+      applyGalleryFilter();
+    });
+  });
+
+  // Modal display function
+  function openSignModalWithData(data, imgSrc) {
+    if (!data) return;
+    if (modalSignTitle) modalSignTitle.textContent = data.display_name || 'Traffic Sign Guidelines';
+    if (modalHindiTitle) modalHindiTitle.textContent = data.hindi_name ? `🇮🇳 ${data.hindi_name}` : '';
+    if (modalSignImage) {
+      if (imgSrc) {
+        modalSignImage.src = imgSrc;
+      } else if (data.filename) {
+        modalSignImage.src = `/api/samples/${data.filename}`;
+      } else if (previewImg && previewImg.src && !previewImg.classList.contains('d-none')) {
+        modalSignImage.src = previewImg.src;
+      }
+    }
+    if (modalCategoryBadge) {
+      const cat = (data.category || 'regulatory').toLowerCase();
+      modalCategoryBadge.textContent = cat.toUpperCase();
+      modalCategoryBadge.className = 'badge text-uppercase';
+      if (cat === 'mandatory') {
+        modalCategoryBadge.classList.add('bg-danger');
+      } else if (cat === 'cautionary') {
+        modalCategoryBadge.classList.add('bg-warning', 'text-dark');
+      } else if (cat === 'signal') {
+        modalCategoryBadge.classList.add('bg-success');
+      } else if (cat === 'road') {
+        modalCategoryBadge.classList.add('bg-secondary');
+      } else {
+        modalCategoryBadge.classList.add('bg-primary');
+      }
+    }
+    if (modalMeaning) modalMeaning.textContent = data.meaning || data.description || 'Essential traffic regulatory information.';
+    if (modalAction) modalAction.textContent = data.action || 'PROCEED WITH CAUTION';
+    if (modalMva) modalMva.textContent = data.mva_section || 'Sec 119 MVA 1988';
+    if (modalPenalty) modalPenalty.textContent = data.penalty || 'Standard MVA Notification';
+    if (modalIrc) modalIrc.textContent = data.irc_code || 'IRC:67-2012';
+    if (modalShape) modalShape.textContent = data.shape || 'Standard Geometric Profile';
+
+    if (signModalInstance) {
+      signModalInstance.show();
+    } else if (signDetailModalElem && typeof bootstrap !== 'undefined') {
+      bootstrap.Modal.getOrCreateInstance(signDetailModalElem).show();
+    }
+  }
+
+  if (btnOpenSignModal) {
+    btnOpenSignModal.addEventListener('click', () => {
+      if (currentPredictionData) {
+        openSignModalWithData(currentPredictionData, previewImg ? previewImg.src : null);
+      }
+    });
+  }
+
   sampleItems.forEach(item => {
     item.addEventListener('click', () => {
       const filename = item.getAttribute('data-filename');
@@ -143,6 +257,20 @@ document.addEventListener('DOMContentLoaded', () => {
       previewImg.src = `/api/samples/${filename}`;
       previewImg.classList.remove('d-none');
       uploadPlaceholder.classList.add('d-none');
+
+      // Pre-populate modal dataset
+      currentPredictionData = {
+        filename: filename,
+        display_name: item.getAttribute('data-display'),
+        hindi_name: item.getAttribute('data-hindi'),
+        category: item.getAttribute('data-category'),
+        action: item.getAttribute('data-action'),
+        meaning: item.getAttribute('data-meaning'),
+        penalty: item.getAttribute('data-penalty'),
+        irc_code: item.getAttribute('data-irc'),
+        mva_section: item.getAttribute('data-mva'),
+        shape: item.getAttribute('data-shape')
+      };
 
       showLoading();
       const formData = new FormData();
@@ -163,6 +291,25 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         })
         .catch(err => showError('Failed to evaluate sample: ' + err.message));
+    });
+
+    // Double click to view full guidelines immediately
+    item.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      const filename = item.getAttribute('data-filename');
+      const sampleData = {
+        filename: filename,
+        display_name: item.getAttribute('data-display'),
+        hindi_name: item.getAttribute('data-hindi'),
+        category: item.getAttribute('data-category'),
+        action: item.getAttribute('data-action'),
+        meaning: item.getAttribute('data-meaning'),
+        penalty: item.getAttribute('data-penalty'),
+        irc_code: item.getAttribute('data-irc'),
+        mva_section: item.getAttribute('data-mva'),
+        shape: item.getAttribute('data-shape')
+      };
+      openSignModalWithData(sampleData, `/api/samples/${filename}`);
     });
   });
 
@@ -456,6 +603,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderPrediction(data) {
     emptyState.classList.add('d-none');
     resultState.classList.remove('d-none');
+    currentPredictionData = data;
 
     // Predicted Class & Confidence
     predictedClassElem.textContent = data.display_name;
@@ -463,13 +611,25 @@ document.addEventListener('DOMContentLoaded', () => {
     confidenceBadge.style.backgroundColor = data.theme_color;
     latencyBadge.textContent = `${data.latency_ms} ms (Classical ML)`;
 
+    // Hindi Name
+    if (predictedHindiName) {
+      predictedHindiName.textContent = data.hindi_name ? `🇮🇳 ${data.hindi_name}` : '';
+    }
+
+    // Law & Standards Badges
+    if (badgeIrc) badgeIrc.textContent = data.irc_code || 'IRC:67-2012';
+    if (badgeMva) badgeMva.textContent = data.mva_section || 'Sec 119 MVA';
+    if (badgePenalty) badgePenalty.textContent = `Penalty: ${data.penalty || 'Standard'}`;
+
     // Action HUD styling
     actionText.textContent = data.action;
-    actionDesc.textContent = data.description;
+    actionDesc.textContent = data.description || data.meaning || '';
     actionHud.className = 'action-hud';
-    if (data.action.includes('STOP') || data.action.includes('HALT') || data.action.includes('NO ENTRY')) {
+    if (data.predicted_class === 'Normal_Road_No_Sign') {
+      actionHud.classList.add('road');
+    } else if (data.action.includes('STOP') || data.action.includes('HALT') || data.action.includes('NO ENTRY')) {
       actionHud.classList.add('stop');
-    } else if (data.action.includes('CAUTION') || data.action.includes('PREPARE') || data.action.includes('PEDESTRIAN')) {
+    } else if (data.action.includes('CAUTION') || data.action.includes('PREPARE') || data.action.includes('PEDESTRIAN') || data.action.includes('REDUCE') || data.action.includes('WATCH')) {
       actionHud.classList.add('caution');
     } else {
       actionHud.classList.add('go');

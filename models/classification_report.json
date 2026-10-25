@@ -1,21 +1,111 @@
 {
+  "Compulsory_Ahead": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Compulsory_Roundabout": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Compulsory_Sound_Horn": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Compulsory_Turn_Left": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Compulsory_Turn_Right": {
+    "precision": 0.875,
+    "recall": 0.5384615384615384,
+    "f1-score": 0.6666666666666666,
+    "support": 13.0
+  },
+  "Flashing_Red_Signal": {
+    "precision": 0.5,
+    "recall": 0.15384615384615385,
+    "f1-score": 0.23529411764705882,
+    "support": 13.0
+  },
   "Give_Way": {
     "precision": 1.0,
     "recall": 1.0,
     "f1-score": 1.0,
     "support": 24.0
   },
+  "Green_Right_Arrow": {
+    "precision": 1.0,
+    "recall": 0.9230769230769231,
+    "f1-score": 0.96,
+    "support": 13.0
+  },
   "Green_Signal": {
+    "precision": 0.96,
+    "recall": 1.0,
+    "f1-score": 0.9795918367346939,
+    "support": 24.0
+  },
+  "Horn_Prohibited": {
     "precision": 1.0,
     "recall": 1.0,
     "f1-score": 1.0,
-    "support": 24.0
+    "support": 13.0
+  },
+  "Hospital_Sign": {
+    "precision": 0.9285714285714286,
+    "recall": 1.0,
+    "f1-score": 0.9629629629629629,
+    "support": 13.0
+  },
+  "Left_Hand_Curve": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Men_At_Work": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Narrow_Road_Ahead": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
   },
   "No_Entry": {
     "precision": 1.0,
     "recall": 1.0,
     "f1-score": 1.0,
     "support": 24.0
+  },
+  "Normal_Road_No_Sign": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "One_Way": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Overtaking_Prohibited": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
   },
   "Pedestrian_Crossing": {
     "precision": 1.0,
@@ -35,23 +125,71 @@
     "f1-score": 1.0,
     "support": 24.0
   },
+  "Petrol_Pump": {
+    "precision": 1.0,
+    "recall": 0.9230769230769231,
+    "f1-score": 0.96,
+    "support": 13.0
+  },
   "Red_Signal": {
+    "precision": 0.6666666666666666,
+    "recall": 0.9166666666666666,
+    "f1-score": 0.7719298245614035,
+    "support": 24.0
+  },
+  "Right_Hand_Curve": {
     "precision": 1.0,
     "recall": 1.0,
     "f1-score": 1.0,
-    "support": 24.0
+    "support": 13.0
+  },
+  "Right_Turn_Prohibited": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Roundabout_Ahead": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "School_Ahead": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Speed_Breaker_Ahead": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 13.0
+  },
+  "Speed_Limit_20": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 13.0
   },
   "Speed_Limit_40": {
-    "precision": 0.6428571428571429,
-    "recall": 0.75,
-    "f1-score": 0.6923076923076923,
+    "precision": 0.3939393939393939,
+    "recall": 0.5416666666666666,
+    "f1-score": 0.45614035087719296,
     "support": 24.0
   },
   "Speed_Limit_60": {
-    "precision": 0.7,
-    "recall": 0.5833333333333334,
-    "f1-score": 0.6363636363636364,
+    "precision": 0.3,
+    "recall": 0.5,
+    "f1-score": 0.375,
     "support": 24.0
+  },
+  "Speed_Limit_80": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 13.0
   },
   "Stop_Sign": {
     "precision": 1.0,
@@ -60,10 +198,16 @@
     "support": 24.0
   },
   "Turn_Right_Mandatory": {
+    "precision": 0.7931034482758621,
+    "recall": 0.9583333333333334,
+    "f1-score": 0.8679245283018868,
+    "support": 24.0
+  },
+  "U_Turn_Prohibited": {
     "precision": 1.0,
     "recall": 1.0,
     "f1-score": 1.0,
-    "support": 24.0
+    "support": 13.0
   },
   "Yellow_Signal": {
     "precision": 1.0,
@@ -71,17 +215,17 @@
     "f1-score": 1.0,
     "support": 24.0
   },
-  "accuracy": 0.9444444444444444,
+  "accuracy": 0.8816666666666667,
   "macro avg": {
-    "precision": 0.9452380952380951,
-    "recall": 0.9444444444444445,
-    "f1-score": 0.9440559440559441,
-    "support": 288.0
+    "precision": 0.8727022482625931,
+    "recall": 0.8737535612535612,
+    "f1-score": 0.867653063548663,
+    "support": 600.0
   },
   "weighted avg": {
-    "precision": 0.9452380952380953,
-    "recall": 0.9444444444444444,
-    "f1-score": 0.9440559440559441,
-    "support": 288.0
+    "precision": 0.866125761307658,
+    "recall": 0.8816666666666667,
+    "f1-score": 0.8683634761433353,
+    "support": 600.0
   }
 }

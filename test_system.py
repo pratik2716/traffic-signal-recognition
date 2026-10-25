@@ -129,6 +129,38 @@ class TestTrafficSignalSystem(unittest.TestCase):
         self.assertIn('text/csv', csv_resp.headers['Content-Type'])
         print("[PASS] Admin authentication, signal handling, and export tests passed.")
 
+    def test_06_normal_road_background_rejection(self):
+        """Verify normal road scenes without signals/signs predict Normal_Road_No_Sign and NOT signals."""
+        road_sample = "data/samples/Normal_Road_No_Sign.jpg"
+        self.assertTrue(os.path.exists(road_sample), f"Road sample missing: {road_sample}")
+
+        result = self.predictor.predict(road_sample, model_key="rf")
+        self.assertEqual(result["predicted_class"], "Normal_Road_No_Sign",
+                         f"Normal road should predict Normal_Road_No_Sign, got: {result['predicted_class']}")
+        self.assertNotIn("Signal", result["predicted_class"])
+        self.assertIn("NORMAL ROADWAY", result["action"].upper())
+        print(f"[PASS] Open-set background test passed (Correctly identified: {result['display_name']} - {result['confidence_pct']}).")
+
+    def test_07_indian_traffic_encyclopedia_and_gallery(self):
+        """Verify 35+ classes, gallery elements, and law encyclopedia modal."""
+        from ml_pipeline.dataset_generator import CLASSES as INDIAN_SIGNS_METADATA
+        self.assertGreaterEqual(len(INDIAN_SIGNS_METADATA), 35, "Expected at least 35 Indian sign/signal classes")
+        self.assertGreaterEqual(len(self.predictor.class_metadata), 35, "Predictor metadata should have >= 35 classes")
+
+        response = self.app_client.get('/')
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+
+        self.assertIn('id="signDetailModal"', html)
+        self.assertIn('id="gallerySearchInput"', html)
+        self.assertIn('id="galleryFilterPills"', html)
+        self.assertIn('id="btnOpenSignModal"', html)
+        self.assertIn('data-filter="signal"', html)
+        self.assertIn('data-filter="mandatory"', html)
+        self.assertIn('data-filter="cautionary"', html)
+        self.assertIn('data-filter="informatory"', html)
+        print(f"[PASS] Indian Sign Encyclopedia and Gallery verified ({len(INDIAN_SIGNS_METADATA)} metadata classes present).")
+
 
 if __name__ == '__main__':
     unittest.main()

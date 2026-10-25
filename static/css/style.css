@@ -151,23 +151,70 @@ h4, .h4 { font-size: clamp(0.95rem, 1.7vw, 1.2rem); }
   padding: clamp(0.85rem, 2vw, 1.25rem);
   border-radius: 12px;
   border-left: 6px solid var(--accent-cyan);
-  background: rgba(15, 23, 42, 0.9);
-  margin-top: 1rem;
+  background: rgba(15, 23, 42, 0.95);
+  margin-top: 0.85rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.action-hud p, #actionDesc {
+  color: #f1f5f9 !important;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .action-hud.stop {
   border-left-color: var(--signal-red);
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(45, 15, 20, 0.95);
 }
 
 .action-hud.caution {
   border-left-color: var(--signal-yellow);
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(45, 30, 10, 0.95);
 }
 
 .action-hud.go {
   border-left-color: var(--signal-green);
-  background: rgba(16, 185, 129, 0.12);
+  background: rgba(10, 40, 25, 0.95);
+}
+
+.action-hud.road {
+  border-left-color: #64748b;
+  background: rgba(30, 41, 59, 0.95);
+}
+
+/* Category Filter Pills */
+.gallery-filter-btn {
+  background: rgba(31, 41, 55, 0.7);
+  border: 1px solid rgba(75, 85, 99, 0.5);
+  color: #9ca3af;
+  border-radius: 9999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.gallery-filter-btn:hover, .gallery-filter-btn.active {
+  background: rgba(59, 130, 246, 0.25);
+  color: #93c5fd;
+  border-color: #3b82f6;
+}
+
+.badge-irc {
+  background: rgba(99, 102, 241, 0.2);
+  color: #c7d2fe;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  font-size: 0.7rem;
+}
+
+.badge-mva {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-size: 0.7rem;
 }
 
 /* Upload Dropzone - Ratio Compatible */
