@@ -99,6 +99,11 @@
               </button>
             </li>
             <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
+              <button class="nav-link btn-sm w-100" id="pills-video-tab" data-bs-toggle="pill" data-bs-target="#pills-video" type="button" role="tab">
+                <i class="fa-solid fa-film me-1"></i> Demo Dashcam
+              </button>
+            </li>
+            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
               <button class="nav-link btn-sm w-100" id="pills-gallery-tab" data-bs-toggle="pill" data-bs-target="#pills-gallery" type="button" role="tab">
                 <i class="fa-solid fa-images me-1"></i> Indian Test Gallery
               </button>
@@ -147,7 +152,30 @@
               </div>
             </div>
 
-            <!-- TAB 3: Test Gallery -->
+            <!-- TAB 3: Demo Dashcam Video Stream -->
+            <div class="tab-pane fade" id="pills-video" role="tabpanel">
+              <div class="text-center p-2 p-sm-3 rounded-3 bg-dark border border-secondary border-opacity-25">
+                <div class="webcam-container mb-2">
+                  <video id="dashcamVideo" playsinline loop muted controls class="w-100 h-100" style="object-fit: cover;">
+                    <source src="/static/demo_traffic.mp4" type="video/mp4">
+                  </video>
+                </div>
+                <canvas id="dashcamCanvas" class="d-none"></canvas>
+                <p class="text-muted small mb-2">Real Indian road dashcam video clip downloaded from open traffic repository.</p>
+                
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-2">
+                  <button id="scanVideoFrameBtn" class="btn btn-primary btn-sm px-3">
+                    <i class="fa-solid fa-magnifying-glass me-1"></i> Analyze Current Frame
+                  </button>
+                  <div class="form-check form-switch text-start ms-2">
+                    <input class="form-check-input" type="checkbox" id="autoVideoScanToggle">
+                    <label class="form-check-label text-white small" for="autoVideoScanToggle">Continuous Video Scan</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: Test Gallery -->
             <div class="tab-pane fade" id="pills-gallery" role="tabpanel">
               <p class="text-muted small mb-2">Tap any Indian traffic signal or sign to test instantaneously:</p>
               <div class="gallery-grid">
@@ -176,13 +204,21 @@
         <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
           
           <div>
-            <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 mb-3 gap-2">
               <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
                 <i class="fa-solid fa-shield-halved text-success me-2"></i>AI Recognition HUD
               </h5>
-              <span id="latencyBadge" class="badge bg-dark border border-secondary text-info">
-                -- ms (Classical ML)
-              </span>
+              <div class="d-flex align-items-center gap-2">
+                <div class="form-check form-switch mb-0" title="Audio Driver Alerts">
+                  <input class="form-check-input" type="checkbox" id="voiceAlertToggle" checked>
+                  <label class="form-check-label text-muted small" for="voiceAlertToggle" style="font-size: 0.72rem;">
+                    <i class="fa-solid fa-volume-high text-info me-1"></i> Audio Alert
+                  </label>
+                </div>
+                <span id="latencyBadge" class="badge bg-dark border border-secondary text-info">
+                  -- ms (Classical ML)
+                </span>
+              </div>
             </div>
 
             <!-- Empty State -->

@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const visEdges = document.getElementById('visEdges');
   const featureDimBadge = document.getElementById('featureDimBadge');
 
-  // Webcam Elements
+  // Webcam & Video Elements
   const videoElem = document.getElementById('webcamVideo');
   const captureBtn = document.getElementById('captureBtn');
   const switchCamBtn = document.getElementById('switchCamBtn');
@@ -38,6 +38,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let webcamStream = null;
   let autoScanInterval = null;
   let currentFacingMode = 'environment'; // Default to rear camera on mobile
+
+  // Dashcam Video Elements
+  const dashcamVideo = document.getElementById('dashcamVideo');
+  const scanVideoFrameBtn = document.getElementById('scanVideoFrameBtn');
+  const autoVideoScanToggle = document.getElementById('autoVideoScanToggle');
+  const dashcamCanvas = document.getElementById('dashcamCanvas');
+  let autoVideoScanInterval = null;
+
+  // ADAS Voice Alert Elements
+  const voiceAlertToggle = document.getElementById('voiceAlertToggle');
+  let lastSpokenClass = '';
+  let lastSpokenTime = 0;
 
   // Junction Signal Widget Elements
   const widgetNsRed = document.getElementById('widgetNsRed');
@@ -315,8 +327,115 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -----------------------------------------------------------------
+  // 3B. DASHCAM VIDEO STREAM FRAME ANALYSIS
+  // -----------------------------------------------------------------
+
+  const videoTab = document.getElementById('pills-video-tab');
+  if (videoTab) {
+    videoTab.addEventListener('shown.bs.tab', () => {
+      stopWebcam();
+      if (dashcamVideo) dashcamVideo.play().catch(() => {});
+    });
+  }
+
+  if (scanVideoFrameBtn) {
+    scanVideoFrameBtn.addEventListener('click', () => {
+      captureVideoFrameAndPredict();
+    });
+  }
+
+  if (autoVideoScanToggle) {
+    autoVideoScanToggle.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        if (dashcamVideo) dashcamVideo.play().catch(() => {});
+        autoVideoScanInterval = setInterval(() => {
+          captureVideoFrameAndPredict();
+        }, 1200);
+      } else {
+        if (autoVideoScanInterval) {
+          clearInterval(autoVideoScanInterval);
+          autoVideoScanInterval = null;
+        }
+      }
+    });
+  }
+
+  function captureVideoFrameAndPredict() {
+    if (!dashcamVideo || dashcamVideo.readyState < 2) return;
+
+    const vw = dashcamVideo.videoWidth || 320;
+    const vh = dashcamVideo.videoHeight || 240;
+    const maxDim = 320;
+    const scale = Math.min(1.0, maxDim / Math.max(vw, vh));
+    dashcamCanvas.width = Math.round(vw * scale);
+    dashcamCanvas.height = Math.round(vh * scale);
+
+    const ctx = dashcamCanvas.getContext('2d');
+    ctx.drawImage(dashcamVideo, 0, 0, dashcamCanvas.width, dashcamCanvas.height);
+    const dataUrl = dashcamCanvas.toDataURL('image/jpeg', 0.85);
+
+    // Update preview
+    previewImg.src = dataUrl;
+    previewImg.classList.remove('d-none');
+    uploadPlaceholder.classList.add('d-none');
+
+    fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: dataUrl,
+        model: modelSelect.value,
+        source: 'dashcam_video'
+      })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          renderPrediction(data.data);
+        }
+      })
+      .catch(err => console.error('Video scan error:', err));
+  }
+
+  // -----------------------------------------------------------------
   // 4. RENDER PREDICTION & EXPLAINABILITY
   // -----------------------------------------------------------------
+
+  function triggerVoiceAlert(action, className) {
+    if (!voiceAlertToggle || !voiceAlertToggle.checked) return;
+    const now = Date.now();
+    if (className === lastSpokenClass && (now - lastSpokenTime < 4500)) return;
+    lastSpokenClass = className;
+    lastSpokenTime = now;
+
+    // Chime
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const actx = new AudioCtx();
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = action.includes('STOP') ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(action.includes('STOP') ? 587.33 : 523.25, actx.currentTime);
+        gain.gain.setValueAtTime(0.1, actx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(actx.destination);
+        osc.start();
+        osc.stop(actx.currentTime + 0.3);
+      }
+    } catch (e) {}
+
+    // Speech Alert
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const spokenText = `${className.replace(/_/g, ' ')}. ${action.toLowerCase()}`;
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      utterance.rate = 1.05;
+      utterance.volume = 0.85;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
 
   function showLoading() {
     emptyState.classList.add('d-none');
@@ -355,6 +474,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       actionHud.classList.add('go');
     }
+
+    // Trigger ADAS Voice & Chime Alert
+    triggerVoiceAlert(data.action, data.predicted_class);
 
     // Top-3 Probabilities
     topProbContainer.innerHTML = '';
