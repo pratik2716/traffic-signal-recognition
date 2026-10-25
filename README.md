@@ -136,6 +136,11 @@ python app.py
 - **Public Dashboard**: Open your web browser and visit:  
   `http://127.0.0.1:5000/`  
   *(Notice: No admin button or user login button is present on the interface).*
+  - **📁 Upload Image**: Drag & drop road sign or traffic signal photos.
+  - **📷 Live Camera**: Use mobile or desktop webcam with camera rotation toggle.
+  - **🎬 Demo Dashcam**: Frame-by-frame analysis of real traffic video footage.
+  - **🖼️ Indian Test Gallery**: Instant 1-click evaluation of real Bangalore road scenes and signal prototypes.
+  - **🔊 Audio Alert (ADAS)**: Synthesized driver chimes and voice alerts upon recognizing signals and signs.
 
 - **Admin Control Room**: Directly navigate in your URL bar to:  
   `http://127.0.0.1:5000/admin`  
