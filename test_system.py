@@ -194,6 +194,7 @@ class TestTrafficSignalSystem(unittest.TestCase):
         self.assertIn('jcard-JN-HERITAGE', admin_html)
         self.assertIn('btnCityEmergency', admin_html)
         self.assertIn('addSignModal', admin_html)
+        self.assertIn('btnAdminHome', admin_html)
 
         # 3. Test citywide all-red override
         city_halt_resp = self.app_client.post('/admin/api/signals/override', json={'action': 'emergency_all_city'})

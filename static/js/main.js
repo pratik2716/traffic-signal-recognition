@@ -16,7 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const emptyState = document.getElementById('emptyState');
   const resultState = document.getElementById('resultState');
   const predictedClassElem = document.getElementById('predictedClass');
-  const predictedHindiName = document.getElementById('predictedHindiName');
   const confidenceBadge = document.getElementById('confidenceBadge');
   const badgeIrc = document.getElementById('badgeIrc');
   const badgeMva = document.getElementById('badgeMva');
@@ -31,7 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Modal Elements (Indian Road Sign Law & Driver Guidelines)
   const signDetailModalElem = document.getElementById('signDetailModal');
   const modalSignTitle = document.getElementById('modalSignTitle');
-  const modalHindiTitle = document.getElementById('modalHindiTitle');
   const modalSignImage = document.getElementById('modalSignImage');
   const modalCategoryBadge = document.getElementById('modalCategoryBadge');
   const modalMeaning = document.getElementById('modalMeaning');
@@ -167,10 +165,9 @@ document.addEventListener('DOMContentLoaded', () => {
     sampleItems.forEach(item => {
       const cat = (item.getAttribute('data-category') || '').toLowerCase();
       const disp = (item.getAttribute('data-display') || '').toLowerCase();
-      const hindi = (item.getAttribute('data-hindi') || '').toLowerCase();
       const meaning = (item.getAttribute('data-meaning') || '').toLowerCase();
       const irc = (item.getAttribute('data-irc') || '').toLowerCase();
-      const fullText = `${disp} ${hindi} ${cat} ${meaning} ${irc}`;
+      const fullText = `${disp} ${cat} ${meaning} ${irc}`;
 
       const matchesCat = (activeGalleryCategory === 'all' || cat === activeGalleryCategory);
       const matchesSearch = (!query || fullText.includes(query));
@@ -199,8 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Modal display function
   function openSignModalWithData(data, imgSrc) {
     if (!data) return;
-    if (modalSignTitle) modalSignTitle.textContent = data.display_name || 'Traffic Sign Guidelines';
-    if (modalHindiTitle) modalHindiTitle.textContent = data.hindi_name ? `🇮🇳 ${data.hindi_name}` : '';
+    if (modalSignTitle) modalSignTitle.textContent = data.display_name || 'Indian Traffic Sign Guidelines';
     if (modalSignImage) {
       if (imgSrc) {
         modalSignImage.src = imgSrc;
@@ -262,7 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
       currentPredictionData = {
         filename: filename,
         display_name: item.getAttribute('data-display'),
-        hindi_name: item.getAttribute('data-hindi'),
         category: item.getAttribute('data-category'),
         action: item.getAttribute('data-action'),
         meaning: item.getAttribute('data-meaning'),
@@ -300,7 +295,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const sampleData = {
         filename: filename,
         display_name: item.getAttribute('data-display'),
-        hindi_name: item.getAttribute('data-hindi'),
         category: item.getAttribute('data-category'),
         action: item.getAttribute('data-action'),
         meaning: item.getAttribute('data-meaning'),
@@ -610,11 +604,6 @@ document.addEventListener('DOMContentLoaded', () => {
     confidenceBadge.textContent = `${data.confidence_pct} Conf`;
     confidenceBadge.style.backgroundColor = data.theme_color;
     latencyBadge.textContent = `${data.latency_ms} ms (Classical ML)`;
-
-    // Hindi Name
-    if (predictedHindiName) {
-      predictedHindiName.textContent = data.hindi_name ? `🇮🇳 ${data.hindi_name}` : '';
-    }
 
     // Law & Standards Badges
     if (badgeIrc) badgeIrc.textContent = data.irc_code || 'IRC:67-2012';

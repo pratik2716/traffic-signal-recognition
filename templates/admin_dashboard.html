@@ -25,8 +25,8 @@
         <span class="text-muted small d-none d-lg-inline">
           <i class="fa-solid fa-user-shield me-1 text-info"></i> {{ admin_user }}
         </span>
-        <a href="/" target="_blank" class="btn btn-outline-info btn-sm px-2 px-sm-3 text-nowrap">
-          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> <span class="d-none d-sm-inline">Public</span> App
+        <a href="/" class="btn btn-outline-info btn-sm px-3 text-nowrap" id="btnAdminHome" title="Navigate to Homepage">
+          <i class="fa-solid fa-house me-1"></i> Home
         </a>
         <a href="/admin/logout" class="btn btn-outline-danger btn-sm px-2 px-sm-3 text-nowrap">
           <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
@@ -260,7 +260,7 @@
               <thead>
                 <tr>
                   <th style="width: 70px;">Sign</th>
-                  <th>Name & Hindi</th>
+                  <th>Sign Name</th>
                   <th>Category</th>
                   <th>IRC:67 Code</th>
                   <th>Driving Action</th>
@@ -270,15 +270,12 @@
               </thead>
               <tbody id="adminGalleryBody">
                 {% for item in gallery_items %}
-                <tr id="sign-row-{{ item.id }}" data-category="{{ item.category }}" data-name="{{ item.display_name }} {{ item.hindi_name or '' }}">
+                <tr id="sign-row-{{ item.id }}" data-category="{{ item.category }}" data-name="{{ item.display_name }}">
                   <td>
                     <img src="/api/samples/{{ item.filename }}" alt="{{ item.display_name }}" class="rounded" style="width: 44px; height: 44px; object-fit: contain; background: #000; border: 1px solid rgba(56, 189, 248, 0.2);">
                   </td>
                   <td>
                     <div class="fw-bold text-white">{{ item.display_name }}</div>
-                    {% if item.hindi_name %}
-                    <div class="text-info small">{{ item.hindi_name }}</div>
-                    {% endif %}
                   </td>
                   <td>
                     <span class="badge {% if item.category == 'mandatory' %}bg-danger{% elif item.category == 'cautionary' %}bg-warning text-dark{% elif item.category == 'signal' %}bg-success{% elif item.category == 'road' %}bg-secondary{% else %}bg-primary{% endif %} text-uppercase" style="font-size: 0.68rem;">
@@ -368,10 +365,6 @@
               <div class="col-12 col-md-6">
                 <label class="form-label small fw-bold text-muted">SIGN DISPLAY NAME: *</label>
                 <input type="text" name="display_name" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="e.g. Sharp Curve Left Ahead" required>
-              </div>
-              <div class="col-12 col-md-6">
-                <label class="form-label small fw-bold text-muted">HINDI TRANSLATION:</label>
-                <input type="text" name="hindi_name" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="e.g. तीव्र बायाँ मोड़">
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label small fw-bold text-muted">SIGN CATEGORY: *</label>
