@@ -32,10 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Webcam Elements
   const videoElem = document.getElementById('webcamVideo');
   const captureBtn = document.getElementById('captureBtn');
+  const switchCamBtn = document.getElementById('switchCamBtn');
   const autoScanToggle = document.getElementById('autoScanToggle');
   const canvasElem = document.getElementById('webcamCanvas');
   let webcamStream = null;
   let autoScanInterval = null;
+  let currentFacingMode = 'environment'; // Default to rear camera on mobile
 
   // Junction Signal Widget Elements
   const widgetNsRed = document.getElementById('widgetNsRed');
@@ -200,16 +202,35 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function startWebcam() {
+    stopWebcam();
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 320 } })
+      const constraints = {
+        video: {
+          facingMode: currentFacingMode,
+          width: { ideal: 480 },
+          height: { ideal: 480 }
+        }
+      };
+
+      navigator.mediaDevices.getUserMedia(constraints)
         .then(stream => {
           webcamStream = stream;
           videoElem.srcObject = stream;
+          const notice = document.getElementById('webcamNotice');
+          if (notice) notice.textContent = 'Camera active. Point at traffic signal or sign.';
         })
         .catch(err => {
-          console.warn('Webcam access unavailable or denied:', err);
-          document.getElementById('webcamNotice').textContent = 
-            'Webcam not accessible (check browser permissions or connect a camera).';
+          // Fallback to basic video without facingMode constraint if camera fails
+          navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+              webcamStream = stream;
+              videoElem.srcObject = stream;
+            })
+            .catch(subErr => {
+              console.warn('Webcam access unavailable:', subErr);
+              const notice = document.getElementById('webcamNotice');
+              if (notice) notice.textContent = 'Camera unavailable. Upload a photo or select from gallery.';
+            });
         });
     }
   }
@@ -224,6 +245,13 @@ document.addEventListener('DOMContentLoaded', () => {
       autoScanInterval = null;
       if (autoScanToggle) autoScanToggle.checked = false;
     }
+  }
+
+  if (switchCamBtn) {
+    switchCamBtn.addEventListener('click', () => {
+      currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+      startWebcam();
+    });
   }
 
   if (captureBtn) {
@@ -248,10 +276,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function captureAndPredict() {
-    if (!videoElem || videoElem.readyState !== videoElem.HAVE_ENOUGH_DATA) return;
+    if (!videoElem || videoElem.readyState < 2) return;
 
-    canvasElem.width = videoElem.videoWidth || 320;
-    canvasElem.height = videoElem.videoHeight || 320;
+    const vw = videoElem.videoWidth || 320;
+    const vh = videoElem.videoHeight || 240;
+
+    // Scale to max 320 maintaining native camera aspect ratio
+    const maxDimension = 320;
+    const scale = Math.min(1.0, maxDimension / Math.max(vw, vh));
+    canvasElem.width = Math.round(vw * scale);
+    canvasElem.height = Math.round(vh * scale);
+
     const ctx = canvasElem.getContext('2d');
     ctx.drawImage(videoElem, 0, 0, canvasElem.width, canvasElem.height);
     const dataUrl = canvasElem.toDataURL('image/jpeg', 0.85);

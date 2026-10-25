@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Indian Traffic Signal & Sign Recognition | Classical Machine Learning</title>
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- FontAwesome 6 Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-  <!-- Custom Modern CSS -->
+  <!-- Custom Modern Responsive CSS -->
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
 
   <!-- Top Navigation (NO Admin Button, NO Login Button) -->
   <nav class="navbar navbar-custom">
-    <div class="container-fluid px-lg-4 d-flex justify-content-between align-items-center">
+    <div class="container-fluid px-sm-3 px-lg-4 d-flex justify-content-between align-items-center">
       <a class="brand-badge" href="/">
         <span class="icon-glow">🚦</span>
         <span>Traffic Signal & Sign AI</span>
@@ -32,31 +32,32 @@
   </nav>
 
   <!-- Main Container -->
-  <main class="container-fluid px-lg-4 py-4">
-    <!-- Top Header Banner -->
+  <main class="container-fluid px-sm-3 px-lg-4 py-3 py-md-4">
+    
+    <!-- Top Header Banner - Ratio Responsive -->
     <div class="row mb-3">
       <div class="col-12">
-        <div class="glass-card p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div class="glass-card p-3 p-md-4 d-flex header-banner-stack justify-content-between align-items-md-center gap-3">
           <div>
-            <h2 class="h4 fw-bold text-white mb-1">
+            <h1 class="h4 fw-bold text-white mb-1">
               <i class="fa-solid fa-road text-primary me-2"></i>Intelligent Traffic Signal Recognition
-            </h2>
+            </h1>
             <p class="text-muted mb-0 small">
-              High-accuracy non-deep-learning computer vision pipeline trained on Indian traffic environments.
+              Non-deep-learning computer vision pipeline trained on Indian traffic environments.
               Extracts 1,815-dimensional HOG, HSV color distributions, and LBP texture descriptors.
             </p>
           </div>
-          <div class="d-flex align-items-center gap-3 bg-dark p-2 rounded-3 border border-secondary border-opacity-25">
-            <div class="signal-housing" style="flex-direction: row; padding: 6px; gap: 8px;">
-              <div id="widgetNsRed" class="signal-light red active" style="width: 22px; height: 22px;"></div>
-              <div id="widgetNsYellow" class="signal-light yellow" style="width: 22px; height: 22px;"></div>
-              <div id="widgetNsGreen" class="signal-light green" style="width: 22px; height: 22px;"></div>
+          <div class="d-flex align-items-center gap-2 gap-sm-3 bg-dark p-2 rounded-3 border border-secondary border-opacity-25 junction-header-widget">
+            <div class="signal-housing" style="flex-direction: row; padding: 5px; gap: 6px;">
+              <div id="widgetNsRed" class="signal-light red active" style="width: 20px; height: 20px;"></div>
+              <div id="widgetNsYellow" class="signal-light yellow" style="width: 20px; height: 20px;"></div>
+              <div id="widgetNsGreen" class="signal-light green" style="width: 20px; height: 20px;"></div>
             </div>
             <div>
-              <div class="small fw-semibold text-white">Central Hub Junction</div>
+              <div class="small fw-semibold text-white text-nowrap">Central Hub Junction</div>
               <div class="d-flex align-items-center gap-2 mt-1">
-                <span id="widgetModeBadge" class="badge bg-success" style="font-size: 0.68rem;">AUTO CYCLE</span>
-                <span id="widgetTimer" class="badge bg-secondary" style="font-size: 0.68rem;">25s</span>
+                <span id="widgetModeBadge" class="badge bg-success" style="font-size: 0.65rem;">AUTO CYCLE</span>
+                <span id="widgetTimer" class="badge bg-secondary" style="font-size: 0.65rem;">25s</span>
               </div>
             </div>
           </div>
@@ -64,20 +65,20 @@
       </div>
     </div>
 
-    <!-- Main Workspace Grid -->
-    <div class="row g-4">
+    <!-- Main Workspace Grid (Stacked on Mobile, Dual Column on Desktop) -->
+    <div class="row g-3 g-md-4">
 
       <!-- LEFT COLUMN: Input Modality (Upload, Camera, Gallery) -->
-      <div class="col-lg-6">
+      <div class="col-12 col-lg-6">
         <div class="glass-card p-3 p-md-4 h-100">
           
-          <!-- Model Selection Dropdown -->
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <label class="form-label text-muted small fw-bold mb-0">
+          <!-- Model Selection Dropdown (Adaptive Layout) -->
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3">
+            <label class="form-label text-muted small fw-bold mb-0 text-nowrap">
               <i class="fa-solid fa-brain me-1 text-info"></i> ACTIVE ML CLASSIFIER:
             </label>
-            <div style="min-width: 230px;">
-              <select id="modelSelect" class="form-select form-select-sm bg-dark text-white border-secondary">
+            <div class="w-100" style="max-width: 320px;">
+              <select id="modelSelect" class="form-select form-select-sm bg-dark text-white border-secondary w-100">
                 <option value="rf" selected>Random Forest (94.4% Acc)</option>
                 <option value="svm">Support Vector Machine - RBF (93.4% Acc)</option>
                 <option value="knn">K-Nearest Neighbors (k=5)</option>
@@ -85,20 +86,20 @@
             </div>
           </div>
 
-          <!-- Modality Tabs -->
-          <ul class="nav nav-pills mb-3 gap-2" id="inputPills" role="tablist">
-            <li class="nav-item" role="presentation">
-              <button class="nav-link active btn-sm" id="pills-upload-tab" data-bs-toggle="pill" data-bs-target="#pills-upload" type="button" role="tab">
+          <!-- Modality Tabs (Wrap smoothly on mobile) -->
+          <ul class="nav nav-pills mb-3 gap-2 flex-wrap" id="inputPills" role="tablist">
+            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
+              <button class="nav-link active btn-sm w-100" id="pills-upload-tab" data-bs-toggle="pill" data-bs-target="#pills-upload" type="button" role="tab">
                 <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Image
               </button>
             </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link btn-sm" id="pills-webcam-tab" data-bs-toggle="pill" data-bs-target="#pills-webcam" type="button" role="tab">
+            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
+              <button class="nav-link btn-sm w-100" id="pills-webcam-tab" data-bs-toggle="pill" data-bs-target="#pills-webcam" type="button" role="tab">
                 <i class="fa-solid fa-video me-1"></i> Live Camera
               </button>
             </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link btn-sm" id="pills-gallery-tab" data-bs-toggle="pill" data-bs-target="#pills-gallery" type="button" role="tab">
+            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
+              <button class="nav-link btn-sm w-100" id="pills-gallery-tab" data-bs-toggle="pill" data-bs-target="#pills-gallery" type="button" role="tab">
                 <i class="fa-solid fa-images me-1"></i> Indian Test Gallery
               </button>
             </li>
@@ -113,29 +114,34 @@
                 <div id="uploadPlaceholder">
                   <i class="fa-solid fa-traffic-light fa-3x text-primary mb-3"></i>
                   <h5 class="fw-bold text-white mb-1">Drag & Drop Traffic Image</h5>
-                  <p class="text-muted small mb-2">Supports JPG, PNG, WebP (Signal lights or road signs)</p>
-                  <button type="button" class="btn btn-outline-primary btn-sm px-3">
+                  <p class="text-muted small mb-2">Tap or drag JPG, PNG, WebP (Signal lights or road signs)</p>
+                  <button type="button" class="btn btn-outline-primary btn-sm px-3 mt-1">
                     <i class="fa-solid fa-folder-open me-1"></i> Browse Files
                   </button>
                 </div>
-                <img id="previewImg" class="img-fluid rounded-3 d-none mx-auto shadow" style="max-height: 220px;" alt="Selected Preview">
+                <img id="previewImg" class="img-fluid rounded-3 d-none mx-auto shadow" alt="Selected Preview">
               </div>
             </div>
 
-            <!-- TAB 2: Live Webcam -->
+            <!-- TAB 2: Live Webcam with Mobile & Desktop Aspect Ratio Compatibility -->
             <div class="tab-pane fade" id="pills-webcam" role="tabpanel">
-              <div class="text-center p-3 rounded-3 bg-dark border border-secondary border-opacity-25">
-                <video id="webcamVideo" autoplay playsinline muted class="rounded-3 w-100 shadow-sm" style="max-height: 240px; object-fit: cover; background: #000;"></video>
+              <div class="text-center p-2 p-sm-3 rounded-3 bg-dark border border-secondary border-opacity-25">
+                <div class="webcam-container mb-2">
+                  <video id="webcamVideo" autoplay playsinline muted></video>
+                </div>
                 <canvas id="webcamCanvas" class="d-none"></canvas>
-                <p id="webcamNotice" class="text-muted small mt-2 mb-2">Aim camera toward traffic signal light or sign board.</p>
+                <p id="webcamNotice" class="text-muted small mb-2">Point camera towards a traffic signal light or sign board.</p>
                 
-                <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-2">
                   <button id="captureBtn" class="btn btn-primary btn-sm px-3">
                     <i class="fa-solid fa-camera me-1"></i> Capture & Predict
                   </button>
-                  <div class="form-check form-switch text-start">
+                  <button id="switchCamBtn" class="btn btn-outline-secondary btn-sm px-2" title="Switch Front/Rear Camera">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                  </button>
+                  <div class="form-check form-switch text-start ms-2">
                     <input class="form-check-input" type="checkbox" id="autoScanToggle">
-                    <label class="form-check-label text-white small" for="autoScanToggle">Auto-Scan Feed</label>
+                    <label class="form-check-label text-white small" for="autoScanToggle">Auto-Scan</label>
                   </div>
                 </div>
               </div>
@@ -143,11 +149,11 @@
 
             <!-- TAB 3: Test Gallery -->
             <div class="tab-pane fade" id="pills-gallery" role="tabpanel">
-              <p class="text-muted small mb-2">Click any preloaded Indian traffic signal or sign to test instantaneously:</p>
+              <p class="text-muted small mb-2">Tap any Indian traffic signal or sign to test instantaneously:</p>
               <div class="gallery-grid">
                 {% for sample in samples %}
                 <div class="sample-item" data-filename="{{ sample.filename }}" title="{{ sample.display_name }}">
-                  <img src="/api/samples/{{ sample.filename }}" alt="{{ sample.display_name }}">
+                  <img src="/api/samples/{{ sample.filename }}" alt="{{ sample.display_name }}" loading="lazy">
                   <span>{{ sample.display_name }}</span>
                 </div>
                 {% endfor %}
@@ -157,21 +163,21 @@
           </div>
 
           <!-- Project Specs Badge -->
-          <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between text-muted small">
-            <span><i class="fa-solid fa-code me-1"></i> Scikit-Learn + OpenCV + skimage</span>
-            <span><i class="fa-solid fa-bolt me-1"></i> Classical ML Pipeline</span>
+          <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between text-muted small" style="font-size: 0.72rem;">
+            <span><i class="fa-solid fa-code me-1"></i> Scikit-Learn + OpenCV</span>
+            <span><i class="fa-solid fa-mobile-screen me-1"></i> Mobile & Desktop Optimized</span>
           </div>
 
         </div>
       </div>
 
       <!-- RIGHT COLUMN: ML Prediction & Explainability HUD -->
-      <div class="col-lg-6">
+      <div class="col-12 col-lg-6">
         <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
           
           <div>
             <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 mb-3">
-              <h5 class="fw-bold text-white mb-0">
+              <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
                 <i class="fa-solid fa-shield-halved text-success me-2"></i>AI Recognition HUD
               </h5>
               <span id="latencyBadge" class="badge bg-dark border border-secondary text-info">
@@ -180,10 +186,10 @@
             </div>
 
             <!-- Empty State -->
-            <div id="emptyState" class="text-center py-5">
+            <div id="emptyState" class="text-center py-4 py-md-5">
               <i class="fa-regular fa-compass fa-3x text-secondary mb-3 opacity-50"></i>
               <h6 class="text-muted">Awaiting Traffic Input</h6>
-              <p class="text-muted small">Upload an image, capture webcam frame, or click a gallery sample to trigger prediction.</p>
+              <p class="text-muted small mb-0">Upload an image, capture a camera frame, or select a gallery sample.</p>
             </div>
 
             <!-- Result State (Shown after inference) -->
@@ -191,19 +197,19 @@
               
               <!-- Predicted Class & Confidence Bar -->
               <div class="d-flex justify-content-between align-items-baseline mb-1">
-                <h3 id="predictedClass" class="fw-bold text-white mb-0">--</h3>
-                <span id="confidenceBadge" class="badge text-white px-2 py-1" style="font-size: 0.85rem; background-color: #3b82f6;">
+                <h2 id="predictedClass" class="fw-bold text-white mb-0 h4">--</h2>
+                <span id="confidenceBadge" class="badge text-white px-2 py-1" style="font-size: 0.82rem; background-color: #3b82f6;">
                   --% Conf
                 </span>
               </div>
 
-              <!-- Recommended Driving Action -->
+              <!-- Recommended Driving Action HUD -->
               <div id="actionHud" class="action-hud">
                 <div class="d-flex align-items-center gap-2 mb-1">
                   <i class="fa-solid fa-circle-exclamation text-white"></i>
                   <span class="text-uppercase fw-bold text-white small" style="letter-spacing: 0.5px;">Recommended Action:</span>
                 </div>
-                <h4 id="actionText" class="fw-bold text-white mb-1">--</h4>
+                <h3 id="actionText" class="fw-bold text-white mb-1 h5">--</h3>
                 <p id="actionDesc" class="text-muted small mb-0">--</p>
               </div>
 
@@ -215,13 +221,13 @@
                 </div>
               </div>
 
-              <!-- Classical ML Explainability Visualizer -->
+              <!-- Classical ML Explainability Visualizer (Adaptive 3-Tile Row) -->
               <div class="mt-3 pt-3 border-top border-secondary border-opacity-25">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <label class="form-label text-muted small fw-bold mb-0">
-                    <i class="fa-solid fa-eye me-1 text-primary"></i> CLASSICAL ML FEATURE DECOMPOSITION:
+                    <i class="fa-solid fa-eye me-1 text-primary"></i> FEATURE DECOMPOSITION:
                   </label>
-                  <span id="featureDimBadge" class="badge bg-dark border border-secondary text-secondary" style="font-size: 0.7rem;">
+                  <span id="featureDimBadge" class="badge bg-dark border border-secondary text-secondary" style="font-size: 0.68rem;">
                     1,815 ML Features
                   </span>
                 </div>
@@ -230,19 +236,19 @@
                   <div class="col-4">
                     <div class="vis-tile">
                       <img id="visPreprocessed" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="Preprocessed">
-                      <p>CLAHE L* Normalization</p>
+                      <p>CLAHE L* Norm</p>
                     </div>
                   </div>
                   <div class="col-4">
                     <div class="vis-tile">
                       <img id="visHog" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="HOG Orientations">
-                      <p>HOG Gradient Directions</p>
+                      <p>HOG Gradients</p>
                     </div>
                   </div>
                   <div class="col-4">
                     <div class="vis-tile">
                       <img id="visEdges" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="Edges">
-                      <p>Canny Edge Boundaries</p>
+                      <p>Canny Edges</p>
                     </div>
                   </div>
                 </div>
@@ -254,8 +260,8 @@
           </div>
 
           <!-- Bottom Footer Info -->
-          <div class="mt-4 pt-2 text-center text-muted" style="font-size: 0.72rem;">
-            Indian Traffic Dataset (ITD) • Strictly Traditional Machine Learning Architecture
+          <div class="mt-3 pt-2 text-center text-muted" style="font-size: 0.72rem;">
+            Indian Traffic Dataset (ITD) • Traditional Machine Learning Architecture
           </div>
 
         </div>

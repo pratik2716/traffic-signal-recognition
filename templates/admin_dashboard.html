@@ -2,88 +2,88 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Admin Command Center | Traffic Signal Management</title>
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- FontAwesome 6 Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-  <!-- Custom Modern CSS -->
+  <!-- Custom Modern Responsive CSS -->
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
 
-  <!-- Admin Top Navigation -->
+  <!-- Admin Top Navigation (Ratio Responsive) -->
   <nav class="navbar navbar-custom">
-    <div class="container-fluid px-lg-4 d-flex justify-content-between align-items-center">
+    <div class="container-fluid px-sm-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div class="d-flex align-items-center gap-2">
-        <span class="icon-glow" style="font-size: 1.5rem;">🚨</span>
-        <span class="fw-bold text-white fs-5">Traffic Management Authority</span>
-        <span class="badge bg-danger ms-2 px-2 py-1 small">ADMIN CONSOLE</span>
+        <span class="icon-glow" style="font-size: 1.4rem;">🚨</span>
+        <span class="fw-bold text-white fs-6 fs-md-5">Traffic Management Authority</span>
+        <span class="badge bg-danger ms-1 px-2 py-1" style="font-size: 0.68rem;">ADMIN CONSOLE</span>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <span class="text-muted small d-none d-md-inline">
+      <div class="d-flex align-items-center gap-2">
+        <span class="text-muted small d-none d-lg-inline">
           <i class="fa-solid fa-user-circle me-1 text-primary"></i> {{ admin_user }}
         </span>
-        <a href="/" target="_blank" class="btn btn-outline-info btn-sm">
-          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Public App
+        <a href="/" target="_blank" class="btn btn-outline-info btn-sm px-2 px-sm-3 text-nowrap">
+          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> <span class="d-none d-sm-inline">Public</span> App
         </a>
-        <a href="/admin/logout" class="btn btn-outline-danger btn-sm">
+        <a href="/admin/logout" class="btn btn-outline-danger btn-sm px-2 px-sm-3 text-nowrap">
           <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
         </a>
       </div>
     </div>
   </nav>
 
-  <!-- Admin Container -->
-  <main class="container-fluid px-lg-4 py-4">
+  <!-- Admin Main Container -->
+  <main class="container-fluid px-sm-3 px-lg-4 py-3 py-md-4">
 
-    <!-- KPI Analytics Cards -->
-    <div class="row g-3 mb-4">
-      <div class="col-sm-6 col-lg-3">
-        <div class="glass-card p-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="text-muted small fw-bold">TOTAL INFERENCES</span>
-            <i class="fa-solid fa-database text-primary"></i>
+    <!-- KPI Analytics Cards (2 Columns on Mobile, 4 Columns on Desktop) -->
+    <div class="row g-2 g-md-3 mb-3 mb-md-4">
+      <div class="col-6 col-lg-3">
+        <div class="glass-card p-2 p-sm-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-bold" style="font-size: 0.7rem;">TOTAL INFERENCES</span>
+            <i class="fa-solid fa-database text-primary d-none d-sm-inline"></i>
           </div>
-          <h3 class="fw-bold text-white mb-0">{{ analytics.total_inferences }}</h3>
-          <span class="text-success small"><i class="fa-solid fa-arrow-trend-up me-1"></i> Live Database Log</span>
+          <h2 class="fw-bold text-white mb-0 fs-4 fs-md-3">{{ analytics.total_inferences }}</h2>
+          <span class="text-success small" style="font-size: 0.68rem;"><i class="fa-solid fa-arrow-trend-up me-1"></i> Live Logs</span>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="glass-card p-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="text-muted small fw-bold">AVG CONFIDENCE</span>
-            <i class="fa-solid fa-bullseye text-success"></i>
+      <div class="col-6 col-lg-3">
+        <div class="glass-card p-2 p-sm-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-bold" style="font-size: 0.7rem;">AVG CONFIDENCE</span>
+            <i class="fa-solid fa-bullseye text-success d-none d-sm-inline"></i>
           </div>
-          <h3 class="fw-bold text-white mb-0">{{ analytics.avg_confidence_pct }}%</h3>
-          <span class="text-muted small">Across all predictions</span>
+          <h2 class="fw-bold text-white mb-0 fs-4 fs-md-3">{{ analytics.avg_confidence_pct }}%</h2>
+          <span class="text-muted small" style="font-size: 0.68rem;">Across predictions</span>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="glass-card p-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="text-muted small fw-bold">AVG ML LATENCY</span>
-            <i class="fa-solid fa-bolt text-warning"></i>
+      <div class="col-6 col-lg-3">
+        <div class="glass-card p-2 p-sm-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-bold" style="font-size: 0.7rem;">AVG ML LATENCY</span>
+            <i class="fa-solid fa-bolt text-warning d-none d-sm-inline"></i>
           </div>
-          <h3 class="fw-bold text-white mb-0">{{ analytics.avg_latency_ms }} ms</h3>
-          <span class="text-info small">Classical Feature Extraction</span>
+          <h2 class="fw-bold text-white mb-0 fs-4 fs-md-3">{{ analytics.avg_latency_ms }} ms</h2>
+          <span class="text-info small" style="font-size: 0.68rem;">Classical ML</span>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="glass-card p-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="text-muted small fw-bold">JUNCTION STATE</span>
-            <i class="fa-solid fa-traffic-light text-danger"></i>
+      <div class="col-6 col-lg-3">
+        <div class="glass-card p-2 p-sm-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-bold" style="font-size: 0.7rem;">JUNCTION STATE</span>
+            <i class="fa-solid fa-traffic-light text-danger d-none d-sm-inline"></i>
           </div>
-          <h3 class="fw-bold text-white mb-0" id="adminTimer">{{ signal.timer_remaining }}s</h3>
-          <span id="adminModeText">
+          <h2 class="fw-bold text-white mb-0 fs-4 fs-md-3" id="adminTimer">{{ signal.timer_remaining }}s</h2>
+          <span id="adminModeText" style="font-size: 0.68rem;">
             {% if signal.emergency_mode == 1 %}
-            <span class="badge bg-danger">EMERGENCY ALL-RED</span>
+            <span class="badge bg-danger">ALL-RED</span>
             {% elif signal.mode == 'MANUAL' %}
-            <span class="badge bg-warning text-dark">MANUAL OVERRIDE</span>
+            <span class="badge bg-warning text-dark">MANUAL</span>
             {% else %}
-            <span class="badge bg-success">AUTO CYCLE</span>
+            <span class="badge bg-success">AUTO</span>
             {% endif %}
           </span>
         </div>
@@ -91,27 +91,27 @@
     </div>
 
     <!-- MAIN ADMIN CONTROL SECTION -->
-    <div class="row g-4 mb-4">
+    <div class="row g-3 g-md-4 mb-4">
 
       <!-- SECTION 1: TRAFFIC SIGNAL CONTROLLER & JUNCTION OVERRIDE -->
-      <div class="col-lg-7">
-        <div class="glass-card p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+      <div class="col-12 col-lg-7">
+        <div class="glass-card p-3 p-md-4 h-100">
+          <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 pb-md-3 mb-3 gap-2">
             <div>
-              <h5 class="fw-bold text-white mb-1">
-                <i class="fa-solid fa-sliders text-primary me-2"></i>Traffic Signal Management Console
+              <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
+                <i class="fa-solid fa-sliders text-primary me-2"></i>Traffic Signal Management
               </h5>
               <p class="text-muted small mb-0">{{ signal.junction_name }}</p>
             </div>
             <span class="badge bg-dark border border-secondary text-info">Live Junction Control</span>
           </div>
 
-          <!-- Interactive 4-Way Junction Visualizer -->
-          <div class="bg-dark p-3 rounded-3 border border-secondary border-opacity-25 mb-4">
-            <div class="row align-items-center text-center g-3">
+          <!-- Interactive 4-Way Junction Visualizer (Fluid Stack on Mobile) -->
+          <div class="bg-dark p-2 p-sm-3 rounded-3 border border-secondary border-opacity-25 mb-3 mb-md-4">
+            <div class="row align-items-center text-center g-2 g-md-3">
               
               <!-- North-South Corridor -->
-              <div class="col-md-5 border-end border-secondary border-opacity-25">
+              <div class="col-12 col-md-5 border-md-end border-secondary border-opacity-25 admin-corridor-box">
                 <h6 class="text-muted small fw-bold mb-2">NORTH-SOUTH CORRIDOR</h6>
                 <div class="d-flex justify-content-center align-items-center gap-3">
                   <div class="signal-housing">
@@ -127,7 +127,7 @@
               </div>
 
               <!-- East-West Corridor -->
-              <div class="col-md-5 border-end border-secondary border-opacity-25">
+              <div class="col-12 col-md-5 border-md-end border-secondary border-opacity-25 admin-corridor-box">
                 <h6 class="text-muted small fw-bold mb-2">EAST-WEST CORRIDOR</h6>
                 <div class="d-flex justify-content-center align-items-center gap-3">
                   <div class="signal-housing">
@@ -143,9 +143,9 @@
               </div>
 
               <!-- Pedestrian Light -->
-              <div class="col-md-2">
+              <div class="col-12 col-md-2">
                 <h6 class="text-muted small fw-bold mb-2">PEDESTRIAN</h6>
-                <div class="signal-housing d-inline-flex">
+                <div class="signal-housing d-inline-flex flex-row flex-md-column">
                   <div id="adminPedStop" class="signal-light red {% if signal.pedestrian_state != 'WALK' %}active{% endif %}" title="Do Not Walk" style="width: 24px; height: 24px;"></div>
                   <div id="adminPedWalk" class="signal-light green {% if signal.pedestrian_state == 'WALK' %}active{% endif %}" title="Walk Phase" style="width: 24px; height: 24px;"></div>
                 </div>
@@ -156,38 +156,38 @@
 
           <!-- Signal Override Control Buttons -->
           <label class="form-label text-muted small fw-bold mb-2">
-            <i class="fa-solid fa-hand-pointer me-1 text-warning"></i> MANUAL OVERRIDE ACTIONS:
+            <i class="fa-solid fa-hand-pointer me-1 text-warning"></i> MANUAL OVERRIDE CONTROLS:
           </label>
           <div class="row g-2 mb-3">
-            <div class="col-md-6">
+            <div class="col-12 col-sm-6">
               <button id="btnNsGreen" class="btn btn-outline-success w-100 py-2 btn-sm text-start">
                 <i class="fa-solid fa-arrow-down-up-across-line me-2"></i> Force North-South Green
               </button>
             </div>
-            <div class="col-md-6">
+            <div class="col-12 col-sm-6">
               <button id="btnEwGreen" class="btn btn-outline-success w-100 py-2 btn-sm text-start">
                 <i class="fa-solid fa-arrows-left-right me-2"></i> Force East-West Green
               </button>
             </div>
-            <div class="col-md-6">
+            <div class="col-12 col-sm-6">
               <button id="btnEmergency" class="btn btn-outline-danger w-100 py-2 btn-sm text-start">
                 <i class="fa-solid fa-triangle-exclamation me-2"></i> All-Red Emergency Halt
               </button>
             </div>
-            <div class="col-md-6">
+            <div class="col-12 col-sm-6">
               <button id="btnPedWalk" class="btn btn-outline-info w-100 py-2 btn-sm text-start">
                 <i class="fa-solid fa-person-walking me-2"></i> Pedestrian Walk Phase (20s)
               </button>
             </div>
           </div>
 
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top border-secondary border-opacity-25">
-            <button id="btnAutoMode" class="btn btn-primary btn-sm px-3">
-              <i class="fa-solid fa-arrows-rotate me-1"></i> Resume Auto-Cycle Mode
+          <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 pt-3 border-top border-secondary border-opacity-25">
+            <button id="btnAutoMode" class="btn btn-primary btn-sm px-3 w-100 w-sm-auto">
+              <i class="fa-solid fa-arrows-rotate me-1"></i> Resume Auto-Cycle
             </button>
-            <div class="d-flex align-items-center gap-2">
-              <span class="text-muted small">Green Phase Duration:</span>
-              <select id="durationSelect" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: 90px;">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="text-muted small text-nowrap">Cycle Duration:</span>
+              <select id="durationSelect" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: 100px;">
                 <option value="15" {% if signal.green_duration == 15 %}selected{% endif %}>15s</option>
                 <option value="30" {% if signal.green_duration == 30 %}selected{% endif %}>30s</option>
                 <option value="45" {% if signal.green_duration == 45 %}selected{% endif %}>45s</option>
@@ -200,11 +200,11 @@
       </div>
 
       <!-- SECTION 2: MACHINE LEARNING BENCHMARK & DIAGNOSTICS -->
-      <div class="col-lg-5">
-        <div class="glass-card p-4 h-100">
-          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
-            <h5 class="fw-bold text-white mb-0">
-              <i class="fa-solid fa-chart-line text-success me-2"></i>Model Benchmark Comparison
+      <div class="col-12 col-lg-5">
+        <div class="glass-card p-3 p-md-4 h-100">
+          <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 pb-md-3 mb-3">
+            <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
+              <i class="fa-solid fa-chart-line text-success me-2"></i>Model Benchmarks
             </h5>
             <span class="badge bg-primary">Classical ML</span>
           </div>
@@ -212,14 +212,14 @@
           <!-- Benchmark Cards -->
           <div class="mb-3">
             {% for key, bench in benchmarks.items() %}
-            <div class="p-3 mb-2 rounded-3 bg-dark border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+            <div class="p-2 p-sm-3 mb-2 rounded-3 bg-dark border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
               <div>
                 <span class="fw-bold text-white small d-block">{{ bench.name }}</span>
-                <span class="text-muted" style="font-size: 0.75rem;">Latency: {{ bench.eval_latency_ms }} ms/sample</span>
+                <span class="text-muted" style="font-size: 0.72rem;">Latency: {{ bench.eval_latency_ms }} ms/sample</span>
               </div>
               <div class="text-end">
-                <span class="badge bg-success" style="font-size: 0.8rem;">{{ "%.1f"|format(bench.accuracy * 100) }}% Acc</span>
-                <span class="text-muted d-block" style="font-size: 0.7rem;">F1: {{ "%.3f"|format(bench.weighted_f1) }}</span>
+                <span class="badge bg-success" style="font-size: 0.78rem;">{{ "%.1f"|format(bench.accuracy * 100) }}% Acc</span>
+                <span class="text-muted d-block" style="font-size: 0.68rem;">F1: {{ "%.3f"|format(bench.weighted_f1) }}</span>
               </div>
             </div>
             {% endfor %}
@@ -227,7 +227,7 @@
 
           <!-- Confusion Matrix Preview -->
           <div class="mt-3 pt-2 border-top border-secondary border-opacity-25 text-center">
-            <label class="form-label text-muted small fw-bold mb-2">MODEL CONFUSION MATRIX VISUALIZATION</label>
+            <label class="form-label text-muted small fw-bold mb-2">MODEL CONFUSION MATRIX</label>
             <div class="bg-dark p-2 rounded-3 border border-secondary border-opacity-25">
               <img src="/admin/model-matrix" class="img-fluid rounded-2" alt="Confusion Matrix" style="max-height: 180px; width: 100%; object-fit: contain;">
             </div>
@@ -241,27 +241,27 @@
     <!-- SECTION 3: SYSTEM PREDICTION LOGS & AUDIT TRAIL -->
     <div class="row">
       <div class="col-12">
-        <div class="glass-card p-4">
+        <div class="glass-card p-3 p-md-4">
           
-          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 border-bottom border-secondary border-opacity-25 pb-3 mb-3">
             <div>
-              <h5 class="fw-bold text-white mb-1">
+              <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
                 <i class="fa-solid fa-list-check text-info me-2"></i>Prediction & Detection Logs
               </h5>
               <p class="text-muted small mb-0">Audit trail of all images processed across upload, webcam, and test streams.</p>
             </div>
-            <div class="d-flex align-items-center gap-2">
-              <input type="text" id="logSearchInput" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Search logs by class/IP..." style="min-width: 220px;">
+            <div class="d-flex align-items-center gap-2 w-100 w-md-auto mt-2 mt-md-0">
+              <input type="text" id="logSearchInput" class="form-control form-control-sm bg-dark text-white border-secondary flex-grow-1" placeholder="Search logs..." style="min-width: 140px;">
               <button id="refreshLogsBtn" class="btn btn-outline-secondary btn-sm" title="Refresh Logs">
                 <i class="fa-solid fa-arrows-rotate"></i>
               </button>
               <a href="/admin/export/logs-csv" class="btn btn-outline-primary btn-sm text-nowrap">
-                <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+                <i class="fa-solid fa-file-csv me-1"></i> CSV
               </a>
             </div>
           </div>
 
-          <!-- Logs Table -->
+          <!-- Logs Table with Touch-Scroll -->
           <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
             <table class="table table-custom table-hover">
               <thead>
@@ -283,11 +283,11 @@
                   <td class="text-muted small">#{{ log.id }}</td>
                   <td class="small">{{ log.timestamp }}</td>
                   <td><span class="badge bg-dark border border-secondary text-info">{{ log.source }}</span></td>
-                  <td class="small text-truncate" style="max-width: 140px;">{{ log.image_name }}</td>
+                  <td class="small text-truncate" style="max-width: 120px;">{{ log.image_name }}</td>
                   <td><span class="fw-bold text-white">{{ log.predicted_class.replace('_', ' ') }}</span></td>
                   <td>
                     <div class="d-flex align-items-center gap-2">
-                      <div class="progress flex-grow-1" style="height: 6px; width: 60px; background: rgba(55,65,81,0.5);">
+                      <div class="progress flex-grow-1" style="height: 6px; width: 50px; background: rgba(55,65,81,0.5);">
                         <div class="progress-bar bg-primary" style="width: {{ (log.confidence * 100)|int }}%"></div>
                       </div>
                       <span class="small">{{ (log.confidence * 100)|round|int }}%</span>
