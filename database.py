@@ -89,6 +89,7 @@ def init_db():
             filename TEXT UNIQUE NOT NULL,
             class_key TEXT NOT NULL,
             display_name TEXT NOT NULL,
+            marathi_name TEXT,
             hindi_name TEXT,
             category TEXT NOT NULL,
             action TEXT NOT NULL,
@@ -103,6 +104,15 @@ def init_db():
         )
     """)
 
+    # Ensure marathi_name column exists if upgraded from older schema
+    cursor.execute("PRAGMA table_info(gallery_items)")
+    cols = [c[1] for c in cursor.fetchall()]
+    if "marathi_name" not in cols:
+        try:
+            cursor.execute("ALTER TABLE gallery_items ADD COLUMN marathi_name TEXT")
+        except sqlite3.OperationalError:
+            pass
+
     # Insert default admin if not exists (Username: admin, Password: admin)
     cursor.execute("SELECT id FROM admin_users WHERE username = ?", ("admin",))
     if cursor.fetchone() is None:
@@ -111,6 +121,15 @@ def init_db():
             INSERT INTO admin_users (username, password_hash, role, created_at)
             VALUES (?, ?, ?, ?)
         """, ("admin", default_pwd_hash, "superadmin", datetime.now().isoformat()))
+
+    # Insert requested admin credentials (Username: srushti@123, Password: 12345)
+    cursor.execute("SELECT id FROM admin_users WHERE username = ?", ("srushti@123",))
+    if cursor.fetchone() is None:
+        srushti_hash = hash_password("12345")
+        cursor.execute("""
+            INSERT INTO admin_users (username, password_hash, role, created_at)
+            VALUES (?, ?, ?, ?)
+        """, ("srushti@123", srushti_hash, "superadmin", datetime.now().isoformat()))
 
     # Insert multiple urban traffic junctions for junction-wise control
     default_junctions = [
@@ -197,6 +216,77 @@ def verify_admin_login(username, password):
     if user:
         return dict(user)
     return None
+
+
+def update_admin_credentials(current_username, current_password, new_username=None, new_password=None):
+    """
+    Validates current admin credentials and updates username, password, or both.
+    """
+    if not current_password:
+        return False, "Current password is required to authorize changes.", current_username
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    curr_hash = hash_password(current_password)
+    cursor.execute("SELECT id, username FROM admin_users WHERE username = ? AND password_hash = ?", (current_username, curr_hash))
+    user = cursor.fetchone()
+    if not user:
+        conn.close()
+        return False, "Current password does not match. Please enter your correct current password.", current_username
+
+    updates = []
+    params = []
+    final_username = current_username
+    changes_made = []
+
+    # 1. Update username if provided and different
+    if new_username and new_username.strip() and new_username.strip() != current_username:
+        clean_new_user = new_username.strip()
+        if len(clean_new_user) < 3:
+            conn.close()
+            return False, "New username must be at least 3 characters long.", current_username
+        cursor.execute("SELECT id FROM admin_users WHERE username = ? AND id != ?", (clean_new_user, user["id"]))
+        if cursor.fetchone():
+            conn.close()
+            return False, f"Username '{clean_new_user}' is already taken. Please choose another username.", current_username
+        updates.append("username = ?")
+        params.append(clean_new_user)
+        final_username = clean_new_user
+        changes_made.append("username")
+
+    # 2. Update password if provided
+    if new_password and new_password.strip():
+        clean_new_pwd = new_password.strip()
+        if len(clean_new_pwd) < 4:
+            conn.close()
+            return False, "New password must be at least 4 characters long.", current_username
+        new_hash = hash_password(clean_new_pwd)
+        updates.append("password_hash = ?")
+        params.append(new_hash)
+        changes_made.append("password")
+
+    if not updates:
+        conn.close()
+        return False, "No changes provided. Please enter a new username or new password.", current_username
+
+    params.append(user["id"])
+    cursor.execute(f"UPDATE admin_users SET {', '.join(updates)} WHERE id = ?", params)
+    conn.commit()
+    conn.close()
+
+    change_desc = " and ".join(changes_made)
+    return True, f"Admin {change_desc} updated successfully.", final_username
+
+
+def change_admin_password(username, current_password, new_password):
+    """
+    Validates current admin credentials and updates to new password.
+    Maintained for direct backward compatibility.
+    """
+    res = update_admin_credentials(username, current_password, new_password=new_password)
+    if res[0]:
+        return True, res[1]
+    return False, res[1]
 
 
 def log_prediction(client_ip, source, image_name, predicted_class, confidence, model_used, latency_ms, action):
@@ -380,6 +470,127 @@ def restore_all_junctions_auto():
     return get_all_junctions()
 
 
+def add_junction(junction_id, junction_name, green_duration=30, mode="AUTO"):
+    """
+    Creates and registers a new urban traffic junction in the control network.
+    """
+    clean_id = junction_id.strip().upper()
+    if not clean_id.startswith("JN-"):
+        clean_id = f"JN-{clean_id}"
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT junction_id FROM signal_junctions WHERE junction_id = ?", (clean_id,))
+    if cursor.fetchone() is not None:
+        conn.close()
+        return None, f"Junction ID '{clean_id}' already exists."
+
+    green_dur = max(10, min(180, int(green_duration)))
+    initial_mode = "MANUAL" if mode == "MANUAL" else "AUTO"
+
+    cursor.execute("""
+        INSERT INTO signal_junctions (
+            junction_id, junction_name, north_south_state, east_west_state,
+            pedestrian_state, timer_remaining, green_duration, mode, emergency_mode, last_updated
+        ) VALUES (?, ?, 'GREEN', 'RED', 'DONOTWALK', ?, ?, ?, 0, ?)
+    """, (clean_id, junction_name.strip(), green_dur, green_dur, initial_mode, datetime.now().isoformat()))
+    conn.commit()
+    conn.close()
+    return get_junction_state(clean_id), None
+
+
+def update_junction_info(junction_id, junction_name=None, green_duration=None, mode=None):
+    """
+    Updates configuration attributes (name, green cycle duration, mode) of an existing junction.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM signal_junctions WHERE junction_id = ?", (junction_id,))
+    current = cursor.fetchone()
+    if not current:
+        conn.close()
+        return None, f"Junction '{junction_id}' not found."
+
+    new_name = junction_name.strip() if junction_name else current["junction_name"]
+    new_dur = max(10, min(180, int(green_duration))) if green_duration is not None else current["green_duration"]
+    new_mode = mode if mode in ["AUTO", "MANUAL"] else current["mode"]
+    new_emerg = 0 if new_mode == "AUTO" else current["emergency_mode"]
+
+    cursor.execute("""
+        UPDATE signal_junctions
+        SET junction_name = ?, green_duration = ?, mode = ?, emergency_mode = ?, last_updated = ?
+        WHERE junction_id = ?
+    """, (new_name, new_dur, new_mode, new_emerg, datetime.now().isoformat(), junction_id))
+    conn.commit()
+    conn.close()
+    return get_junction_state(junction_id), None
+
+
+def delete_junction(junction_id):
+    """
+    Removes a junction from the urban control network.
+    Guarantees at least 1 junction remains active in the city network.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) AS total FROM signal_junctions")
+    total = cursor.fetchone()["total"]
+    if total <= 1:
+        conn.close()
+        return False, "Cannot delete junction. At least one urban junction must remain active in the system."
+
+    cursor.execute("DELETE FROM signal_junctions WHERE junction_id = ?", (junction_id,))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    if deleted:
+        return True, f"Junction '{junction_id}' deleted successfully."
+    return False, f"Junction '{junction_id}' not found."
+
+
+def step_simulation_tick():
+    """
+    Lightweight simulation stepper that advances the signal countdown
+    and cycles phases for all AUTO-mode junctions.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM signal_junctions WHERE mode = 'AUTO' AND emergency_mode = 0")
+    auto_juncs = cursor.fetchall()
+    now_iso = datetime.now().isoformat()
+
+    for row in auto_juncs:
+        j_id = row["junction_id"]
+        timer = row["timer_remaining"]
+        dur = row["green_duration"]
+        ns = row["north_south_state"]
+        ew = row["east_west_state"]
+
+        if timer > 1:
+            cursor.execute("UPDATE signal_junctions SET timer_remaining = timer_remaining - 1, last_updated = ? WHERE junction_id = ?", (now_iso, j_id))
+        else:
+            if ns == "GREEN":
+                new_ns, new_ew, new_ped, new_timer = "YELLOW", "RED", "DONOTWALK", 4
+            elif ns == "YELLOW":
+                new_ns, new_ew, new_ped, new_timer = "RED", "GREEN", "DONOTWALK", dur
+            elif ew == "GREEN":
+                new_ns, new_ew, new_ped, new_timer = "RED", "YELLOW", "DONOTWALK", 4
+            elif ew == "YELLOW":
+                new_ns, new_ew, new_ped, new_timer = "GREEN", "RED", "DONOTWALK", dur
+            else:
+                new_ns, new_ew, new_ped, new_timer = "GREEN", "RED", "DONOTWALK", dur
+
+            cursor.execute("""
+                UPDATE signal_junctions
+                SET north_south_state = ?, east_west_state = ?, pedestrian_state = ?,
+                    timer_remaining = ?, last_updated = ?
+                WHERE junction_id = ?
+            """, (new_ns, new_ew, new_ped, new_timer, now_iso, j_id))
+
+    conn.commit()
+    conn.close()
+
+
 # -------------------------------------------------------------
 # GALLERY MANAGEMENT (ADMIN ADD & REMOVE SIGNS)
 # -------------------------------------------------------------
@@ -403,6 +614,7 @@ def add_gallery_item(
     filename,
     class_key,
     display_name,
+    marathi_name="",
     hindi_name="",
     category="mandatory",
     action="PROCEED WITH CAUTION",
@@ -414,17 +626,17 @@ def add_gallery_item(
     color="#3b82f6"
 ):
     """
-    Adds a new Indian traffic sign to the public gallery.
+    Adds a new Indian traffic sign to the public gallery with Marathi translation.
     """
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("""
         INSERT INTO gallery_items (
-            filename, class_key, display_name, hindi_name, category,
+            filename, class_key, display_name, marathi_name, hindi_name, category,
             action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
     """, (
-        filename, class_key, display_name, hindi_name, category,
+        filename, class_key, display_name, marathi_name, hindi_name, category,
         action, meaning, penalty, irc_code, mva_section, shape, color,
         datetime.now().isoformat()
     ))

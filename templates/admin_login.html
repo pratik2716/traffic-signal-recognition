@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
@@ -18,18 +18,12 @@
     <!-- Admin Login Card -->
     <div class="glass-card p-3 p-sm-4 p-md-5">
       
-      <div class="text-center mb-3 mb-sm-4">
+      <div class="text-center mb-4">
         <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle bg-dark border border-secondary mb-3 shadow">
           <i class="fa-solid fa-traffic-light fa-2x text-danger"></i>
         </div>
         <h2 class="h4 fw-bold text-white mb-1">Traffic Authority Portal</h2>
         <p class="text-muted small mb-0">Restricted Admin Access & Signal Control</p>
-      </div>
-
-      <!-- Security Notice -->
-      <div class="alert alert-secondary py-2 px-3 small border-0 bg-dark text-muted mb-3 d-flex align-items-center gap-2">
-        <i class="fa-solid fa-lock text-warning flex-shrink-0"></i>
-        <span style="font-size: 0.75rem;">URL Path Access Only • Authorized Personnel</span>
       </div>
 
       {% if error %}
@@ -43,20 +37,23 @@
         <div class="mb-3">
           <label for="username" class="form-label text-white small fw-bold">Admin Username</label>
           <div class="input-group">
-            <span class="input-group-text bg-dark border-secondary text-secondary">
+            <span class="input-group-text bg-dark border-secondary text-info">
               <i class="fa-solid fa-user-shield"></i>
             </span>
-            <input type="text" class="form-control bg-dark text-white border-secondary" id="username" name="username" placeholder="Enter admin username" required autofocus value="admin">
+            <input type="text" class="form-control form-control-custom" id="username" name="username" placeholder="Enter Admin Username" required autofocus autocomplete="username">
           </div>
         </div>
 
         <div class="mb-4">
           <label for="password" class="form-label text-white small fw-bold">Security Password</label>
           <div class="input-group">
-            <span class="input-group-text bg-dark border-secondary text-secondary">
+            <span class="input-group-text bg-dark border-secondary text-info">
               <i class="fa-solid fa-key"></i>
             </span>
-            <input type="password" class="form-control bg-dark text-white border-secondary" id="password" name="password" placeholder="••••••••" required value="admin">
+            <input type="password" class="form-control form-control-custom" id="password" name="password" placeholder="Enter Password" required autocomplete="current-password">
+            <button class="btn btn-dark border border-secondary text-info" type="button" id="togglePasswordBtn" title="Show / Hide Password" style="cursor: pointer; z-index: 5;">
+              <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+            </button>
           </div>
         </div>
 
@@ -66,14 +63,38 @@
 
       </form>
 
-      <div class="text-center mt-3 pt-3 border-top border-secondary border-opacity-25 text-muted small" style="font-size: 0.75rem;">
-        Default Credentials: <code class="text-info">admin</code> / <code class="text-info">admin</code>
-      </div>
-
     </div>
 
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Reset session storage marker on login page
+    sessionStorage.removeItem('admin_live_token');
+    sessionStorage.removeItem('admin_intentional_reload');
+
+    const loginForm = document.querySelector('form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', () => {
+        sessionStorage.setItem('admin_live_token', 'active_' + Date.now());
+      });
+    }
+
+    // Password Visibility Toggle
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordIcon = document.getElementById('togglePasswordIcon');
+
+    if (togglePasswordBtn && passwordInput && togglePasswordIcon) {
+      togglePasswordBtn.addEventListener('click', () => {
+        const isPassword = passwordInput.getAttribute('type') === 'password';
+        passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+        togglePasswordIcon.classList.toggle('fa-eye', !isPassword);
+        togglePasswordIcon.classList.toggle('fa-eye-slash', isPassword);
+        togglePasswordBtn.classList.toggle('text-info', isPassword);
+        togglePasswordBtn.classList.toggle('text-secondary', !isPassword);
+      });
+    }
+  </script>
 </body>
 </html>

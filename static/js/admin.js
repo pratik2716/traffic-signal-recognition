@@ -7,6 +7,54 @@
 document.addEventListener('DOMContentLoaded', () => {
 
   // -----------------------------------------------------------------
+  // 0. AUTO-LOGOUT ON RELOAD, LEAVE SITE, OR REOPEN SITE
+  // -----------------------------------------------------------------
+
+  const isIntentionalReload = sessionStorage.getItem('admin_intentional_reload');
+  if (isIntentionalReload) {
+    sessionStorage.removeItem('admin_intentional_reload');
+  } else {
+    // 1. Detect page reload (F5, browser refresh button, Ctrl+R)
+    let isPageReload = false;
+    try {
+      const navEntries = performance.getEntriesByType('navigation');
+      if (navEntries.length > 0 && navEntries[0].type === 'reload') {
+        isPageReload = true;
+      } else if (window.performance && window.performance.navigation && window.performance.navigation.type === 1) {
+        isPageReload = true;
+      }
+    } catch (e) {}
+
+    if (isPageReload) {
+      sessionStorage.removeItem('admin_live_token');
+      window.location.replace('/admin/logout');
+      return;
+    }
+
+    // 2. Detect site reopen (closed tab/window reopened or direct URL entry without login)
+    if (!sessionStorage.getItem('admin_live_token')) {
+      window.location.replace('/admin/logout');
+      return;
+    }
+  }
+
+  // 3. Auto logout when user leaves the site or closes tab/browser
+  function handleAdminLeaveSite() {
+    if (sessionStorage.getItem('admin_intentional_reload')) {
+      return;
+    }
+    sessionStorage.removeItem('admin_live_token');
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/admin/api/logout');
+    } else {
+      fetch('/admin/api/logout', { method: 'POST', keepalive: true }).catch(() => {});
+    }
+  }
+
+  window.addEventListener('beforeunload', handleAdminLeaveSite);
+  window.addEventListener('pagehide', handleAdminLeaveSite);
+
+  // -----------------------------------------------------------------
   // 1. MULTI-JUNCTION & CITYWIDE SIGNAL OVERRIDES
   // -----------------------------------------------------------------
 
@@ -97,7 +145,16 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (sig.north_south_state === 'YELLOW') nsYellow.classList.add('active');
       else if (sig.north_south_state === 'GREEN') nsGreen.classList.add('active');
     }
-    if (nsText) nsText.textContent = sig.north_south_state;
+    if (nsText) {
+      nsText.textContent = sig.north_south_state;
+      if (sig.north_south_state === 'GREEN') {
+        nsText.className = 'badge junc-state-badge bg-success';
+      } else if (sig.north_south_state === 'YELLOW') {
+        nsText.className = 'badge junc-state-badge bg-warning text-dark';
+      } else {
+        nsText.className = 'badge junc-state-badge bg-danger';
+      }
+    }
 
     // EW Lights
     const ewRed = document.getElementById(`ewRed-${jId}`);
@@ -113,11 +170,21 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (sig.east_west_state === 'YELLOW') ewYellow.classList.add('active');
       else if (sig.east_west_state === 'GREEN') ewGreen.classList.add('active');
     }
-    if (ewText) ewText.textContent = sig.east_west_state;
+    if (ewText) {
+      ewText.textContent = sig.east_west_state;
+      if (sig.east_west_state === 'GREEN') {
+        ewText.className = 'badge junc-state-badge bg-success';
+      } else if (sig.east_west_state === 'YELLOW') {
+        ewText.className = 'badge junc-state-badge bg-warning text-dark';
+      } else {
+        ewText.className = 'badge junc-state-badge bg-danger';
+      }
+    }
 
     // Pedestrian Lights
     const pedStop = document.getElementById(`pedStop-${jId}`);
     const pedWalk = document.getElementById(`pedWalk-${jId}`);
+    const pedText = document.getElementById(`pedText-${jId}`);
     if (pedStop && pedWalk) {
       if (sig.pedestrian_state === 'WALK') {
         pedWalk.classList.add('active');
@@ -127,10 +194,27 @@ document.addEventListener('DOMContentLoaded', () => {
         pedStop.classList.add('active');
       }
     }
+    if (pedText) {
+      if (sig.pedestrian_state === 'WALK') {
+        pedText.textContent = 'WALK (20s)';
+        pedText.className = 'badge junc-state-badge bg-success';
+      } else {
+        pedText.textContent = "DON'T WALK";
+        pedText.className = 'badge junc-state-badge bg-danger';
+      }
+    }
 
     // Timer & Mode
     const jTimer = document.getElementById(`jtimer-${jId}`);
-    if (jTimer) jTimer.textContent = `${sig.timer_remaining}s`;
+    if (jTimer) {
+      const curTimerVal = (adminJunctionTimers[jId] !== undefined) ? adminJunctionTimers[jId] : sig.timer_remaining;
+      jTimer.textContent = `${curTimerVal}s`;
+      let col = 'text-info';
+      if (sig.north_south_state === 'GREEN') col = 'text-success';
+      else if (sig.north_south_state === 'YELLOW') col = 'text-warning';
+      else if (sig.north_south_state === 'RED') col = 'text-danger';
+      jTimer.className = `signal-digital-num ${col} fs-5`;
+    }
 
     const jMode = document.getElementById(`jmode-${jId}`);
     if (jMode) {
@@ -169,11 +253,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Smooth local 1s countdown decrement between server syncs
+  const adminJunctionTimers = {};
+
+  function tickAdminJunctionTimers() {
+    Object.keys(adminJunctionTimers).forEach(jId => {
+      if (adminJunctionTimers[jId] > 0) {
+        adminJunctionTimers[jId]--;
+        const timerElem = document.getElementById(`jtimer-${jId}`);
+        if (timerElem) timerElem.textContent = `${adminJunctionTimers[jId]}s`;
+      }
+    });
+  }
+  setInterval(tickAdminJunctionTimers, 1000);
+
   function fetchLiveJunctions() {
     fetch('/api/signals/state')
       .then(res => res.json())
       .then(data => {
         if (data.status === 'success' && data.junctions) {
+          data.junctions.forEach(j => {
+            const sTimer = parseInt(j.timer_remaining, 10);
+            if (!isNaN(sTimer)) {
+              if (adminJunctionTimers[j.junction_id] === undefined || 
+                  adminJunctionTimers[j.junction_id] === 0 || 
+                  Math.abs(adminJunctionTimers[j.junction_id] - sTimer) > 1) {
+                adminJunctionTimers[j.junction_id] = sTimer;
+              }
+            }
+          });
           updateAllJunctionsUI(data.junctions);
         }
       })
@@ -183,6 +291,274 @@ document.addEventListener('DOMContentLoaded', () => {
   // Poll junction states every 2 seconds
   fetchLiveJunctions();
   setInterval(fetchLiveJunctions, 2000);
+
+  // -----------------------------------------------------------------
+  // 2B. URBAN JUNCTION MANAGEMENT (ADD / EDIT / DELETE JUNCTION)
+  // -----------------------------------------------------------------
+
+  const addJunctionForm = document.getElementById('addJunctionForm');
+  const addJunctionModalElem = document.getElementById('addJunctionModal');
+  if (addJunctionForm) {
+    addJunctionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const formData = new FormData(addJunctionForm);
+      const payload = {
+        junction_id: formData.get('junction_id'),
+        junction_name: formData.get('junction_name'),
+        green_duration: formData.get('green_duration'),
+        mode: formData.get('mode')
+      };
+      const submitBtn = document.getElementById('btnSubmitAddJunction');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Creating...';
+      }
+
+      fetch('/admin/api/junction/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            showToast(data.message, 'success');
+            if (addJunctionModalElem && typeof bootstrap !== 'undefined') {
+              const modalInst = bootstrap.Modal.getInstance(addJunctionModalElem);
+              if (modalInst) modalInst.hide();
+            }
+            addJunctionForm.reset();
+            sessionStorage.setItem('admin_intentional_reload', '1');
+            setTimeout(() => window.location.reload(), 700);
+          } else {
+            showToast(data.error || 'Failed to add junction', 'danger');
+          }
+        })
+        .catch(err => showToast(`Network error: ${err.message}`, 'danger'))
+        .finally(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Create Junction';
+          }
+        });
+    });
+  }
+
+  // Edit Junction Handlers
+  const editJunctionModalElem = document.getElementById('editJunctionModal');
+  const editJunctionForm = document.getElementById('editJunctionForm');
+  const editJunctionIdHidden = document.getElementById('editJunctionIdHidden');
+  const editJunctionIdDisplay = document.getElementById('editJunctionIdDisplay');
+  const editJunctionName = document.getElementById('editJunctionName');
+  const editJunctionDuration = document.getElementById('editJunctionDuration');
+  const editJunctionMode = document.getElementById('editJunctionMode');
+  const btnDeleteJunction = document.getElementById('btnDeleteJunction');
+
+  function attachJunctionEditListeners() {
+    document.querySelectorAll('.btn-edit-junc').forEach(btn => {
+      btn.onclick = () => {
+        const jId = btn.getAttribute('data-junction-id');
+        const jName = btn.getAttribute('data-junction-name');
+        const jDur = btn.getAttribute('data-duration');
+        const jMode = btn.getAttribute('data-mode');
+
+        if (editJunctionIdHidden) editJunctionIdHidden.value = jId;
+        if (editJunctionIdDisplay) editJunctionIdDisplay.value = jId;
+        if (editJunctionName) editJunctionName.value = jName;
+        if (editJunctionDuration) editJunctionDuration.value = jDur;
+        if (editJunctionMode) editJunctionMode.value = jMode;
+
+        if (editJunctionModalElem && typeof bootstrap !== 'undefined') {
+          const modalInst = bootstrap.Modal.getOrCreateInstance(editJunctionModalElem);
+          modalInst.show();
+        }
+      };
+    });
+  }
+  attachJunctionEditListeners();
+
+  if (editJunctionForm) {
+    editJunctionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const jId = editJunctionIdHidden ? editJunctionIdHidden.value : '';
+      if (!jId) return;
+
+      const payload = {
+        junction_name: editJunctionName ? editJunctionName.value : '',
+        green_duration: editJunctionDuration ? editJunctionDuration.value : 30,
+        mode: editJunctionMode ? editJunctionMode.value : 'AUTO'
+      };
+      const submitBtn = document.getElementById('btnSubmitEditJunction');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+      }
+
+      fetch(`/admin/api/junction/edit/${jId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            showToast(data.message, 'success');
+            if (editJunctionModalElem && typeof bootstrap !== 'undefined') {
+              const modalInst = bootstrap.Modal.getInstance(editJunctionModalElem);
+              if (modalInst) modalInst.hide();
+            }
+            sessionStorage.setItem('admin_intentional_reload', '1');
+            setTimeout(() => window.location.reload(), 700);
+          } else {
+            showToast(data.error || 'Failed to update junction', 'danger');
+          }
+        })
+        .catch(err => showToast(`Network error: ${err.message}`, 'danger'))
+        .finally(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1"></i> Save Changes';
+          }
+        });
+    });
+  }
+
+  if (btnDeleteJunction) {
+    btnDeleteJunction.addEventListener('click', () => {
+      const jId = editJunctionIdHidden ? editJunctionIdHidden.value : '';
+      if (!jId) return;
+
+      if (confirm(`🚨 Are you sure you want to permanently delete junction '${jId}' from the city network?`)) {
+        btnDeleteJunction.disabled = true;
+        btnDeleteJunction.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Deleting...';
+
+        fetch(`/admin/api/junction/delete/${jId}`, {
+          method: 'POST'
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === 'success') {
+              showToast(data.message, 'info');
+              if (editJunctionModalElem && typeof bootstrap !== 'undefined') {
+                const modalInst = bootstrap.Modal.getInstance(editJunctionModalElem);
+                if (modalInst) modalInst.hide();
+              }
+              sessionStorage.setItem('admin_intentional_reload', '1');
+              setTimeout(() => window.location.reload(), 700);
+            } else {
+              showToast(data.error || 'Failed to delete junction', 'danger');
+            }
+          })
+          .catch(err => showToast(`Delete error: ${err.message}`, 'danger'))
+          .finally(() => {
+            btnDeleteJunction.disabled = false;
+            btnDeleteJunction.innerHTML = '<i class="fa-solid fa-trash-can me-1"></i> Delete Junction';
+          });
+      }
+    });
+  }
+
+  // -----------------------------------------------------------------
+  // 2C. ADMIN CHANGE USERNAME & PASSWORD HANDLER
+  // -----------------------------------------------------------------
+
+  const changePasswordForm = document.getElementById('changePasswordForm');
+  const changePasswordModalElem = document.getElementById('changePasswordModal');
+  if (changePasswordForm) {
+    changePasswordForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const currentPwd = (document.getElementById('currentAdminPassword').value || '').trim();
+      const newUsername = (document.getElementById('newAdminUsername').value || '').trim();
+      const newPwd = (document.getElementById('newAdminPassword').value || '').trim();
+      const confirmPwd = (document.getElementById('confirmAdminPassword').value || '').trim();
+
+      if (!currentPwd) {
+        showToast('Current password is required to authorize changes!', 'warning');
+        return;
+      }
+
+      if (newPwd) {
+        if (newPwd.length < 4) {
+          showToast('New password must be at least 4 characters long!', 'warning');
+          return;
+        }
+        if (newPwd !== confirmPwd) {
+          showToast('New password and confirmation do not match!', 'danger');
+          return;
+        }
+      }
+
+      const currentUsername = (document.getElementById('currentAdminUsernameDisplay').value || '').trim();
+      if (!newPwd && (!newUsername || newUsername === currentUsername)) {
+        showToast('Please enter a new username or new password to update!', 'warning');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btnSubmitChangePassword');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving Changes...';
+      }
+
+      fetch('/admin/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          current_password: currentPwd,
+          new_username: newUsername,
+          new_password: newPwd,
+          confirm_password: confirmPwd
+        })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            showToast(data.message || 'Credentials updated successfully!', 'success');
+            if (data.new_username) {
+              const navUser = document.getElementById('navAdminUserText');
+              if (navUser) navUser.textContent = data.new_username;
+              const displayInput = document.getElementById('currentAdminUsernameDisplay');
+              if (displayInput) displayInput.value = data.new_username;
+              const newUserInput = document.getElementById('newAdminUsername');
+              if (newUserInput) newUserInput.value = '';
+            }
+            if (changePasswordModalElem && typeof bootstrap !== 'undefined') {
+              const modalInst = bootstrap.Modal.getInstance(changePasswordModalElem);
+              if (modalInst) modalInst.hide();
+            }
+            document.getElementById('currentAdminPassword').value = '';
+            document.getElementById('newAdminPassword').value = '';
+            document.getElementById('confirmAdminPassword').value = '';
+          } else {
+            showToast(data.error || 'Failed to update credentials', 'danger');
+          }
+        })
+        .catch(err => showToast(`Network error: ${err.message}`, 'danger'))
+        .finally(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Save Changes';
+          }
+        });
+    });
+  }
+
+  // Modal Password Visibility Toggles
+  document.querySelectorAll('.btn-toggle-modal-pass').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = document.getElementById(targetId);
+      const icon = btn.querySelector('i');
+      if (input && icon) {
+        const isPassword = input.getAttribute('type') === 'password';
+        input.setAttribute('type', isPassword ? 'text' : 'password');
+        icon.classList.toggle('fa-eye', !isPassword);
+        icon.classList.toggle('fa-eye-slash', isPassword);
+        btn.classList.toggle('text-warning', isPassword);
+        btn.classList.toggle('text-secondary', !isPassword);
+      }
+    });
+  });
 
   // -----------------------------------------------------------------
   // 3. GALLERY SIGN MANAGEMENT (ADD & REMOVE)
@@ -223,6 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             addSignForm.reset();
             // Reload page to reflect updated gallery table
+            sessionStorage.setItem('admin_intentional_reload', '1');
             setTimeout(() => window.location.reload(), 900);
           } else {
             showToast(data.error || 'Failed to add sign', 'danger');

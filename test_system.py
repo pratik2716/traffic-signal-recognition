@@ -221,7 +221,8 @@ class TestTrafficSignalSystem(unittest.TestCase):
                 filename=test_item["filename"],
                 class_key=test_item["class_key"],
                 display_name=test_item["display_name"],
-                hindi_name=test_item["hindi_name"],
+                marathi_name=test_item.get("marathi_name", ""),
+                hindi_name=test_item.get("hindi_name", ""),
                 category=test_item["category"],
                 action=test_item["action"],
                 meaning=test_item["meaning"],
@@ -233,6 +234,209 @@ class TestTrafficSignalSystem(unittest.TestCase):
             )
 
         print("[PASS] Admin multi-junction controls and gallery management verified.")
+
+    def test_10_non_traffic_image_ood_rejection(self):
+        """Verify non-traffic images (artworks, faces, random photos) are rejected as Non_Traffic_Image."""
+        # 1. User Artwork Image
+        art_path = os.path.join("data", "uploads", "20261025_183543_Celebrating_Radha_Ashtami_with_love.jpg")
+        if os.path.exists(art_path):
+            result_art = self.predictor.predict(art_path, model_key="rf")
+            self.assertEqual(result_art["predicted_class"], "Non_Traffic_Image",
+                             f"Non-traffic artwork must be rejected, got: {result_art['predicted_class']}")
+            self.assertEqual(result_art["display_name"], "No Traffic Sign or Rule Detected")
+            self.assertEqual(result_art["confidence"], 0.0)
+            self.assertIn("UPLOAD VALID TRAFFIC SIGN", result_art["action"])
+
+        # 2. Synthetic Human Face / Selfie
+        import cv2
+        face_img = np.full((300, 300, 3), (180, 180, 180), dtype=np.uint8)
+        cv2.circle(face_img, (150, 150), 90, (140, 170, 220), -1)
+        face_rgb = cv2.cvtColor(face_img, cv2.COLOR_BGR2RGB)
+        result_face = self.predictor.predict(face_rgb, model_key="rf")
+        self.assertEqual(result_face["predicted_class"], "Non_Traffic_Image",
+                         f"Human face/selfie must be rejected, got: {result_face['predicted_class']}")
+        self.assertEqual(result_face["confidence"], 0.0)
+        print("[PASS] Non-traffic image OOD rejection verified (Artworks and faces correctly rejected).")
+
+    def test_11_marathi_translations_integrity(self):
+        """Verify that gallery items and prediction metadata contain valid Marathi translations."""
+        items = db.get_all_gallery_items(only_active=True)
+        self.assertGreater(len(items), 50, "Gallery should have >= 50 traffic signs & markings")
+        
+        # Verify Marathi name presence
+        has_marathi = sum(1 for item in items if item.get("marathi_name"))
+        self.assertGreaterEqual(has_marathi, 50, "At least 50 gallery items must have Marathi translation")
+
+        # Verify predictor output has Marathi translation
+        sample_path = "data/samples/Stop_Sign.jpg"
+        if os.path.exists(sample_path):
+            result = self.predictor.predict(sample_path)
+            self.assertIn("marathi_name", result)
+            self.assertIn("थांबा", result["marathi_name"])
+
+        print(f"[PASS] Marathi translations integrity verified ({has_marathi} signs with Marathi names).")
+
+    def test_12_home_page_no_model_name_and_hero_section(self):
+        """Verify home page has animated welcome hero section and NO prediction model badge."""
+        response = self.app_client.get('/')
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+
+        # 1. Prediction model name MUST be removed from home page
+        self.assertNotIn("Random Forest (88.2% Accurate)", html)
+        self.assertNotIn("HIGH-ACCURACY ML ENGINE", html)
+
+        # 2. Animated Hero Section MUST be present
+        self.assertIn("hero-welcome-section", html)
+        self.assertIn("hero-signal-stage", html)
+        self.assertIn("hero-signal-lamp", html)
+        self.assertIn("भारतीय रस्ते वाहतूक संकेत व नियम ओळख प्रणाली", html)
+        self.assertIn("signals-guide", html)
+        self.assertIn("rules-guide", html)
+
+        # 3. Recognition console is accessible on dedicated route /recognize
+        rec_resp = self.app_client.get('/recognize')
+        self.assertEqual(rec_resp.status_code, 200)
+        rec_html = rec_resp.get_data(as_text=True)
+        self.assertIn("dashcam-sample-btn", rec_html)
+        self.assertIn("btnPlayDashcam", rec_html)
+        self.assertIn("scanLaserLine", rec_html)
+
+        print("[PASS] Home page & dedicated recognition console verified.")
+
+    def test_13_junction_management_crud(self):
+        """Verify Admin can Add, Edit, and Delete Urban Traffic Junctions."""
+        # 1. Login as Admin
+        with self.app_client.session_transaction() as sess:
+            sess["admin_logged_in"] = True
+            sess["admin_user"] = "admin"
+            sess["admin_role"] = "superadmin"
+
+        # 2. Add New Junction
+        test_junc_id = "JN-AIRPORT-TEST"
+        add_resp = self.app_client.post('/admin/api/junction/add', json={
+            "junction_id": test_junc_id,
+            "junction_name": "Indira Gandhi Airport Express Interchange",
+            "green_duration": 45,
+            "mode": "AUTO"
+        })
+        self.assertEqual(add_resp.status_code, 200)
+        add_data = json.loads(add_resp.get_data(as_text=True))
+        self.assertEqual(add_data["status"], "success")
+        self.assertEqual(add_data["junction"]["junction_id"], test_junc_id)
+        self.assertEqual(add_data["junction"]["green_duration"], 45)
+
+        # 3. Edit Junction
+        edit_resp = self.app_client.post(f'/admin/api/junction/edit/{test_junc_id}', json={
+            "junction_name": "IGI Airport T3 Grand Boulevard",
+            "green_duration": 50,
+            "mode": "MANUAL"
+        })
+        self.assertEqual(edit_resp.status_code, 200)
+        edit_data = json.loads(edit_resp.get_data(as_text=True))
+        self.assertEqual(edit_data["status"], "success")
+        self.assertEqual(edit_data["junction"]["junction_name"], "IGI Airport T3 Grand Boulevard")
+        self.assertEqual(edit_data["junction"]["green_duration"], 50)
+        self.assertEqual(edit_data["junction"]["mode"], "MANUAL")
+
+        # 4. Delete Junction
+        del_resp = self.app_client.post(f'/admin/api/junction/delete/{test_junc_id}')
+        self.assertEqual(del_resp.status_code, 200)
+        del_data = json.loads(del_resp.get_data(as_text=True))
+        self.assertEqual(del_data["status"], "success")
+
+        # Verify it no longer exists
+        state = db.get_junction_state(test_junc_id)
+        self.assertIsNone(state)
+
+        print("[PASS] Junction Management CRUD verified (Add, Edit, and Delete tested successfully).")
+
+    def test_14_srushti_admin_and_password_change(self):
+        """Verify requested admin credentials srushti@123 / 12345 and password change API."""
+        # 1. Login with requested credentials srushti@123 / 12345
+        user_initial = db.verify_admin_login('srushti@123', '12345')
+        self.assertIsNotNone(user_initial, "srushti@123 with password 12345 must exist in database")
+
+        with self.app_client.session_transaction() as sess:
+            sess["admin_logged_in"] = True
+            sess["admin_user"] = "srushti@123"
+            sess["admin_role"] = "superadmin"
+
+        # 2. Change password via API
+        change_resp = self.app_client.post('/admin/api/change-password', json={
+            'current_password': '12345',
+            'new_password': 'newsecretpass99',
+            'confirm_password': 'newsecretpass99'
+        })
+        self.assertEqual(change_resp.status_code, 200)
+        data = json.loads(change_resp.get_data(as_text=True))
+        self.assertEqual(data["status"], "success")
+
+        # 3. Change BOTH username and password simultaneously
+        update_both = self.app_client.post('/admin/api/change-password', json={
+            'current_password': 'newsecretpass99',
+            'new_username': 'srushti_admin_new',
+            'new_password': 'superpassword888',
+            'confirm_password': 'superpassword888'
+        })
+        self.assertEqual(update_both.status_code, 200)
+        data_both = json.loads(update_both.get_data(as_text=True))
+        self.assertEqual(data_both["status"], "success")
+        self.assertEqual(data_both["new_username"], "srushti_admin_new")
+
+        # 4. Verify login works with brand new username AND password
+        user_both = db.verify_admin_login('srushti_admin_new', 'superpassword888')
+        self.assertIsNotNone(user_both)
+
+        # 5. Reset back to requested srushti@123 / 12345 so credentials match user instructions
+        db.update_admin_credentials('srushti_admin_new', 'superpassword888', new_username='srushti@123', new_password='12345')
+        user_reset = db.verify_admin_login('srushti@123', '12345')
+        self.assertIsNotNone(user_reset)
+
+        print("[PASS] Admin srushti@123 username & password both updated and verified.")
+
+    def test_15_signal_timer_and_animation_integrity(self):
+        """Verify signal timers are direct numbers type (no box) and follow IRC:93 signal sequence."""
+        # 1. Verify Welcome page Hero and Urban Junction elements
+        res_home = self.app_client.get('/')
+        self.assertEqual(res_home.status_code, 200)
+        home_html = res_home.get_data(as_text=True)
+
+        self.assertIn('hero-digital-countdown', home_html, "Hero digital countdown must be present")
+        self.assertIn('heroSignalTimer', home_html, "Hero signal countdown ID must exist")
+        self.assertIn('GREEN SIGNAL - PROCEED', home_html, "Hero sequence must start with GREEN")
+        # Ensure timer is not wrapped in a badge box
+        self.assertNotIn('<span id="heroSignalTimer" class="badge', home_html)
+        self.assertNotIn('<div id="heroSignalTimer" class="badge', home_html)
+
+        # 2. Verify Recognition Console signal widget
+        res_rec = self.app_client.get('/recognize')
+        self.assertEqual(res_rec.status_code, 200)
+        rec_html = res_rec.get_data(as_text=True)
+
+        self.assertIn('signal-digital-num', rec_html, "Digital countdown class must be present")
+        self.assertIn('id="widgetTimer"', rec_html, "widgetTimer must exist")
+        # Ensure widgetTimer is not wrapped in badge bg-secondary
+        self.assertNotIn('<span id="widgetTimer" class="badge', rec_html, "widgetTimer must NOT be a badge box")
+
+        # 3. Verify Admin Dashboard signal countdown
+        with self.app_client.session_transaction() as sess:
+            sess["admin_logged_in"] = True
+            sess["admin_user"] = "srushti@123"
+        res_adm = self.app_client.get('/admin')
+        self.assertEqual(res_adm.status_code, 200)
+        adm_html = res_adm.get_data(as_text=True)
+        self.assertIn('signal-digital-num', adm_html)
+        self.assertNotIn('class="badge" id="jtimer-', adm_html)
+
+        # 4. Verify Database state stepper transitions (IRC:93 cycle)
+        # Advance simulation tick
+        db.step_simulation_tick()
+        j_state = db.get_junction_state("JN-MAIN")
+        self.assertIsNotNone(j_state)
+        self.assertIn(j_state["north_south_state"], ["GREEN", "YELLOW", "RED"])
+
+        print("[PASS] Signal timer direct numbers type and IRC:93 animation integrity verified.")
 
 
 if __name__ == '__main__':

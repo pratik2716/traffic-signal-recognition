@@ -84,6 +84,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. FILE UPLOAD & DRAG-AND-DROP
   // -----------------------------------------------------------------
 
+  const btnBrowseFiles = document.getElementById('btnBrowseFiles');
+  if (btnBrowseFiles && fileInput) {
+    btnBrowseFiles.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+  }
+
   if (dropzone && fileInput) {
     dropzone.addEventListener('click', () => fileInput.click());
 
@@ -131,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showLoading();
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('model', modelSelect.value);
+    formData.append('model', modelSelect ? modelSelect.value : 'rf');
     formData.append('source', 'upload');
 
     fetch('/api/predict', {
@@ -165,9 +173,10 @@ document.addEventListener('DOMContentLoaded', () => {
     sampleItems.forEach(item => {
       const cat = (item.getAttribute('data-category') || '').toLowerCase();
       const disp = (item.getAttribute('data-display') || '').toLowerCase();
+      const marathi = (item.getAttribute('data-marathi') || '').toLowerCase();
       const meaning = (item.getAttribute('data-meaning') || '').toLowerCase();
       const irc = (item.getAttribute('data-irc') || '').toLowerCase();
-      const fullText = `${disp} ${cat} ${meaning} ${irc}`;
+      const fullText = `${disp} ${marathi} ${cat} ${meaning} ${irc}`;
 
       const matchesCat = (activeGalleryCategory === 'all' || cat === activeGalleryCategory);
       const matchesSearch = (!query || fullText.includes(query));
@@ -197,6 +206,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function openSignModalWithData(data, imgSrc) {
     if (!data) return;
     if (modalSignTitle) modalSignTitle.textContent = data.display_name || 'Indian Traffic Sign Guidelines';
+    const modalMarathiTitle = document.getElementById('modalMarathiTitle');
+    if (modalMarathiTitle) modalMarathiTitle.textContent = data.marathi_name || '';
+
     if (modalSignImage) {
       if (imgSrc) {
         modalSignImage.src = imgSrc;
@@ -216,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modalCategoryBadge.classList.add('bg-warning', 'text-dark');
       } else if (cat === 'signal') {
         modalCategoryBadge.classList.add('bg-success');
-      } else if (cat === 'road') {
+      } else if (cat === 'road' || cat === 'marking') {
         modalCategoryBadge.classList.add('bg-secondary');
       } else {
         modalCategoryBadge.classList.add('bg-primary');
@@ -249,15 +261,24 @@ document.addEventListener('DOMContentLoaded', () => {
       const filename = item.getAttribute('data-filename');
       if (!filename) return;
 
+      // Highlight active selected sample
+      sampleItems.forEach(si => si.classList.remove('active-sign-selected'));
+      item.classList.add('active-sign-selected');
+
       // Update preview
-      previewImg.src = `/api/samples/${filename}`;
-      previewImg.classList.remove('d-none');
-      uploadPlaceholder.classList.add('d-none');
+      if (previewImg) {
+        previewImg.src = `/api/samples/${filename}`;
+        previewImg.classList.remove('d-none');
+      }
+      if (uploadPlaceholder) {
+        uploadPlaceholder.classList.add('d-none');
+      }
 
       // Pre-populate modal dataset
       currentPredictionData = {
         filename: filename,
         display_name: item.getAttribute('data-display'),
+        marathi_name: item.getAttribute('data-marathi') || '',
         category: item.getAttribute('data-category'),
         action: item.getAttribute('data-action'),
         meaning: item.getAttribute('data-meaning'),
@@ -270,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showLoading();
       const formData = new FormData();
       formData.append('sample_name', filename);
-      formData.append('model', modelSelect.value);
+      formData.append('model', modelSelect ? modelSelect.value : 'rf');
       formData.append('source', 'gallery');
 
       fetch('/api/predict', {
@@ -295,6 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const sampleData = {
         filename: filename,
         display_name: item.getAttribute('data-display'),
+        marathi_name: item.getAttribute('data-marathi') || '',
         category: item.getAttribute('data-category'),
         action: item.getAttribute('data-action'),
         meaning: item.getAttribute('data-meaning'),
@@ -315,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showLoading();
         const formData = new FormData();
         formData.append('image_url', previewImg.src);
-        formData.append('model', modelSelect.value);
+        formData.append('model', modelSelect ? modelSelect.value : 'rf');
         // If file input has file, use it
         if (fileInput.files && fileInput.files[0]) {
           formData.append('file', fileInput.files[0]);
@@ -413,6 +435,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const btnWebcamSample = document.getElementById('btnWebcamSample');
+  if (btnWebcamSample) {
+    btnWebcamSample.addEventListener('click', () => {
+      analyzeDashcamSampleUrl('/api/samples/Indian_Road_Test_Scene.jpg');
+      const notice = document.getElementById('webcamNotice');
+      if (notice) notice.textContent = 'Simulated live road feed captured and analyzed.';
+    });
+  }
+
   if (autoScanToggle) {
     autoScanToggle.addEventListener('change', (e) => {
       if (e.target.checked) {
@@ -429,7 +460,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function captureAndPredict() {
-    if (!videoElem || videoElem.readyState < 2) return;
+    if (!videoElem || videoElem.readyState < 2) {
+      // Seamless fallback if webcam is unavailable or blocked:
+      analyzeDashcamSampleUrl('/api/samples/Indian_Road_Test_Scene.jpg');
+      const notice = document.getElementById('webcamNotice');
+      if (notice) notice.textContent = 'Simulated road feed captured and analyzed successfully.';
+      return;
+    }
 
     const vw = videoElem.videoWidth || 320;
     const vh = videoElem.videoHeight || 240;
@@ -454,7 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         image: dataUrl,
-        model: modelSelect.value,
+        model: modelSelect ? modelSelect.value : 'rf',
         source: 'webcam'
       })
     })
@@ -475,7 +512,31 @@ document.addEventListener('DOMContentLoaded', () => {
   if (videoTab) {
     videoTab.addEventListener('shown.bs.tab', () => {
       stopWebcam();
-      if (dashcamVideo) dashcamVideo.play().catch(() => {});
+      if (dashcamVideo) {
+        dashcamVideo.play().then(() => {
+          const btn = document.getElementById('btnPlayDashcam');
+          if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-pause me-1"></i> Pause Video';
+            btn.className = 'btn btn-outline-warning btn-sm px-3';
+          }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  const btnPlayDashcam = document.getElementById('btnPlayDashcam');
+  if (btnPlayDashcam && dashcamVideo) {
+    btnPlayDashcam.addEventListener('click', () => {
+      if (dashcamVideo.paused) {
+        dashcamVideo.play().then(() => {
+          btnPlayDashcam.innerHTML = '<i class="fa-solid fa-pause me-1"></i> Pause Video';
+          btnPlayDashcam.className = 'btn btn-outline-warning btn-sm px-3';
+        }).catch(e => console.warn('Play error:', e));
+      } else {
+        dashcamVideo.pause();
+        btnPlayDashcam.innerHTML = '<i class="fa-solid fa-play me-1"></i> Play Video';
+        btnPlayDashcam.className = 'btn btn-outline-success btn-sm px-3';
+      }
     });
   }
 
@@ -488,10 +549,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (autoVideoScanToggle) {
     autoVideoScanToggle.addEventListener('change', (e) => {
       if (e.target.checked) {
-        if (dashcamVideo) dashcamVideo.play().catch(() => {});
+        if (dashcamVideo && dashcamVideo.paused) {
+          dashcamVideo.play().catch(() => {});
+          if (btnPlayDashcam) {
+            btnPlayDashcam.innerHTML = '<i class="fa-solid fa-pause me-1"></i> Pause Video';
+            btnPlayDashcam.className = 'btn btn-outline-warning btn-sm px-3';
+          }
+        }
         autoVideoScanInterval = setInterval(() => {
           captureVideoFrameAndPredict();
-        }, 1200);
+        }, 1500);
       } else {
         if (autoVideoScanInterval) {
           clearInterval(autoVideoScanInterval);
@@ -502,7 +569,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function captureVideoFrameAndPredict() {
-    if (!dashcamVideo || dashcamVideo.readyState < 2) return;
+    if (!dashcamVideo || dashcamVideo.readyState < 2) {
+      // Immediate fallback to preloaded dashcam sample
+      analyzeDashcamSampleUrl('/api/samples/dashcam_frame_150.jpg');
+      return;
+    }
 
     const vw = dashcamVideo.videoWidth || 320;
     const vh = dashcamVideo.videoHeight || 240;
@@ -525,7 +596,7 @@ document.addEventListener('DOMContentLoaded', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         image: dataUrl,
-        model: modelSelect.value,
+        model: modelSelect ? modelSelect.value : 'rf',
         source: 'dashcam_video'
       })
     })
@@ -533,10 +604,60 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(data => {
         if (data.status === 'success') {
           renderPrediction(data.data);
+          const overlay = document.getElementById('dashcamOverlay');
+          const overlayText = document.getElementById('dashcamOverlayText');
+          if (overlay && overlayText) {
+            overlay.classList.remove('d-none');
+            overlayText.textContent = `${data.data.display_name} (${data.data.confidence_pct})`;
+          }
         }
       })
       .catch(err => console.error('Video scan error:', err));
   }
+
+  function analyzeDashcamSampleUrl(sampleUrl) {
+    showLoading();
+    fetch(sampleUrl)
+      .then(res => res.blob())
+      .then(blob => {
+        const formData = new FormData();
+        formData.append('file', blob, 'dashcam_frame.jpg');
+        formData.append('model', modelSelect ? modelSelect.value : 'rf');
+        formData.append('source', 'dashcam_sample');
+        return fetch('/api/predict', { method: 'POST', body: formData });
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          previewImg.src = sampleUrl;
+          previewImg.classList.remove('d-none');
+          uploadPlaceholder.classList.add('d-none');
+          renderPrediction(data.data);
+
+          const overlay = document.getElementById('dashcamOverlay');
+          const overlayText = document.getElementById('dashcamOverlayText');
+          if (overlay && overlayText) {
+            overlay.classList.remove('d-none');
+            overlayText.textContent = `${data.data.display_name} (${data.data.confidence_pct})`;
+          }
+        } else {
+          showError(data.error || 'Prediction failed');
+        }
+      })
+      .catch(err => showError('Failed to analyze sample frame: ' + err.message));
+  }
+
+  // Dashcam Sample Buttons Click Event
+  document.querySelectorAll('.dashcam-sample-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.dashcam-sample-btn').forEach(b => b.classList.remove('btn-info', 'text-dark'));
+      btn.classList.add('btn-info', 'text-dark');
+      const src = btn.getAttribute('data-src');
+      if (src) {
+        analyzeDashcamSampleUrl(src);
+      }
+    });
+  });
 
   // -----------------------------------------------------------------
   // 4. RENDER PREDICTION & EXPLAINABILITY
@@ -578,15 +699,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Laser Scanning Elements
+  const scanLaserLine = document.getElementById('scanLaserLine');
+  const scanRadarOverlay = document.getElementById('scanRadarOverlay');
+  const scanStatusBadge = document.getElementById('scanStatusBadge');
+
   function showLoading() {
     emptyState.classList.add('d-none');
     resultState.classList.remove('d-none');
+    resultState.classList.remove('revealing');
     predictedClassElem.textContent = 'Processing ML Pipeline...';
     confidenceBadge.textContent = 'Analyzing...';
-    latencyBadge.textContent = '-- ms';
+    latencyBadge.textContent = 'Extracting...';
+
+    // Start Scanning Animation
+    if (dropzone) dropzone.classList.add('scanning');
+    if (scanLaserLine) scanLaserLine.classList.remove('d-none');
+    if (scanRadarOverlay) scanRadarOverlay.classList.remove('d-none');
+    if (scanStatusBadge) scanStatusBadge.classList.remove('d-none');
+  }
+
+  function hideScanningAnimation() {
+    if (dropzone) dropzone.classList.remove('scanning');
+    if (scanLaserLine) scanLaserLine.classList.add('d-none');
+    if (scanRadarOverlay) scanRadarOverlay.classList.add('d-none');
+    if (scanStatusBadge) scanStatusBadge.classList.add('d-none');
   }
 
   function showError(msg) {
+    hideScanningAnimation();
     emptyState.classList.add('d-none');
     resultState.classList.remove('d-none');
     predictedClassElem.textContent = 'Recognition Error';
@@ -595,15 +736,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderPrediction(data) {
+    hideScanningAnimation();
     emptyState.classList.add('d-none');
     resultState.classList.remove('d-none');
+    resultState.classList.remove('revealing');
+    // Trigger smooth reveal animation
+    void resultState.offsetWidth;
+    resultState.classList.add('revealing');
+
     currentPredictionData = data;
 
     // Predicted Class & Confidence
     predictedClassElem.textContent = data.display_name;
+    const predictedMarathiElem = document.getElementById('predictedMarathi');
+    if (predictedMarathiElem) {
+      predictedMarathiElem.textContent = data.marathi_name || '';
+    }
+
     confidenceBadge.textContent = `${data.confidence_pct} Conf`;
     confidenceBadge.style.backgroundColor = data.theme_color;
-    latencyBadge.textContent = `${data.latency_ms} ms (Classical ML)`;
+    latencyBadge.textContent = `${data.latency_ms} ms`;
 
     // Law & Standards Badges
     if (badgeIrc) badgeIrc.textContent = data.irc_code || 'IRC:67-2012';
@@ -614,7 +766,11 @@ document.addEventListener('DOMContentLoaded', () => {
     actionText.textContent = data.action;
     actionDesc.textContent = data.description || data.meaning || '';
     actionHud.className = 'action-hud';
-    if (data.predicted_class === 'Normal_Road_No_Sign') {
+    if (data.predicted_class === 'Non_Traffic_Image') {
+      actionHud.classList.add('ood');
+      actionHud.style.borderColor = '#64748b';
+      actionHud.style.background = 'rgba(51, 65, 85, 0.4)';
+    } else if (data.predicted_class === 'Normal_Road_No_Sign') {
       actionHud.classList.add('road');
     } else if (data.action.includes('STOP') || data.action.includes('HALT') || data.action.includes('NO ENTRY')) {
       actionHud.classList.add('stop');
@@ -665,46 +821,90 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -----------------------------------------------------------------
-  // 5. LIVE JUNCTION SIGNAL POLLING (City Traffic Light Status)
+  // 5. LIVE JUNCTION SIGNAL TELEMETRY & 1-SECOND SMOOTH TIMER
   // -----------------------------------------------------------------
+
+  let localSignalPhase = 'GREEN';
+  let localSignalTimer = 25;
+  let localSignalMode = 'AUTO';
+
+  function renderWidget() {
+    if (!widgetNsRed || !widgetNsYellow || !widgetNsGreen) return;
+
+    // Reset lamps
+    widgetNsRed.classList.toggle('active', localSignalPhase === 'RED');
+    widgetNsYellow.classList.toggle('active', localSignalPhase === 'YELLOW');
+    widgetNsGreen.classList.toggle('active', localSignalPhase === 'GREEN');
+
+    // Direct digital numbers countdown (NO BOX / NO BORDER)
+    if (widgetTimer) {
+      widgetTimer.textContent = `${localSignalTimer}s`;
+      let colorClass = 'text-success';
+      if (localSignalPhase === 'YELLOW') colorClass = 'text-warning';
+      else if (localSignalPhase === 'RED') colorClass = 'text-danger';
+      widgetTimer.className = `signal-digital-num ${colorClass}`;
+    }
+
+    if (widgetModeBadge) {
+      widgetModeBadge.textContent = localSignalMode === 'MANUAL' ? 'MANUAL OVERRIDE' : 'AUTO CYCLE';
+      widgetModeBadge.className = localSignalMode === 'MANUAL' ? 'badge bg-warning text-dark' : 'badge bg-success';
+    }
+  }
+
+  function tickWidgetTimer() {
+    if (localSignalTimer > 0) {
+      localSignalTimer--;
+    }
+    renderWidget();
+  }
 
   function pollJunctionSignal() {
     fetch('/api/signals/state')
       .then(res => res.json())
       .then(data => {
         if (data.status === 'success' && data.signal) {
-          updateSignalWidget(data.signal);
+          const sig = data.signal;
+          const prevPhase = localSignalPhase;
+          localSignalPhase = sig.north_south_state;
+          localSignalMode = sig.mode || 'AUTO';
+          const sTimer = parseInt(sig.timer_remaining, 10);
+          if (!isNaN(sTimer)) {
+            // Resync immediately if phase changed on server, or local reached 0, or timer drifted > 1s
+            if (prevPhase !== sig.north_south_state || localSignalTimer === 0 || Math.abs(localSignalTimer - sTimer) > 1) {
+              localSignalTimer = sTimer;
+            }
+          }
+          renderWidget();
         }
       })
       .catch(() => {});
   }
 
-  function updateSignalWidget(sig) {
-    if (!widgetNsRed || !widgetNsYellow || !widgetNsGreen) return;
+  // Smooth 1s countdown tick + 2s backend reconciliation poll
+  renderWidget();
+  setInterval(tickWidgetTimer, 1000);
+  pollJunctionSignal();
+  setInterval(pollJunctionSignal, 2000);
 
-    // Reset all
-    widgetNsRed.classList.remove('active');
-    widgetNsYellow.classList.remove('active');
-    widgetNsGreen.classList.remove('active');
-
-    if (sig.north_south_state === 'RED') {
-      widgetNsRed.classList.add('active');
-    } else if (sig.north_south_state === 'YELLOW') {
-      widgetNsYellow.classList.add('active');
-    } else if (sig.north_south_state === 'GREEN') {
-      widgetNsGreen.classList.add('active');
-    }
-
-    if (widgetTimer) {
-      widgetTimer.textContent = `${sig.timer_remaining}s`;
-    }
-    if (widgetModeBadge) {
-      widgetModeBadge.textContent = sig.mode === 'MANUAL' ? 'MANUAL OVERRIDE' : 'AUTO CYCLE';
-      widgetModeBadge.className = sig.mode === 'MANUAL' ? 'badge bg-warning text-dark' : 'badge bg-success';
-    }
+  const btnHeroExploreGallery = document.getElementById('btnHeroExploreGallery');
+  if (btnHeroExploreGallery) {
+    btnHeroExploreGallery.addEventListener('click', () => {
+      const galleryTabBtn = document.getElementById('pills-gallery-tab');
+      if (galleryTabBtn) {
+        const tab = new bootstrap.Tab(galleryTabBtn);
+        tab.show();
+      }
+      const ws = document.getElementById('workspace-section');
+      if (ws) ws.scrollIntoView({ behavior: 'smooth' });
+    });
   }
 
-  // Initial poll and recurring poll every 2.5 seconds
-  pollJunctionSignal();
-  setInterval(pollJunctionSignal, 2500);
+  // Auto-analyze test sign if passed via query parameter (from Welcome Page)
+  const urlParams = new URLSearchParams(window.location.search);
+  const testSignParam = urlParams.get('test_sign');
+  if (testSignParam) {
+    setTimeout(() => {
+      analyzeDashcamSampleUrl(`/api/samples/${testSignParam}`);
+    }, 400);
+  }
 });

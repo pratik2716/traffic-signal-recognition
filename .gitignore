@@ -5,8 +5,16 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
+.env
 data/dataset/
 data/uploads/*
 !data/uploads/.gitkeep
 itd_repo/
 traffic_system.db
+*.db
+ring.py
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

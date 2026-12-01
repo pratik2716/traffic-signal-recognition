@@ -17,6 +17,7 @@ import csv
 import json
 import time
 import re
+import threading
 from datetime import datetime
 from flask import (
     Flask, render_template, request, jsonify,
@@ -36,6 +37,7 @@ import database as db
 # Initialize Flask App
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "traffic_ml_secure_session_key_2026")
+app.config['SESSION_PERMANENT'] = False
 
 import socket
 import argparse
@@ -54,6 +56,18 @@ print("Loading Classical Machine Learning Models...")
 predictor = TrafficSignalPredictor(models_dir=MODELS_FOLDER)
 print("ML Models & Scalers Loaded Successfully!")
 
+# Start Background Urban Signal Simulation Worker
+def _simulation_worker():
+    while True:
+        try:
+            time.sleep(1)
+            db.step_simulation_tick()
+        except Exception:
+            pass
+
+_sim_thread = threading.Thread(target=_simulation_worker, daemon=True)
+_sim_thread.start()
+
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -63,13 +77,10 @@ def allowed_file(filename):
 # PUBLIC USER DASHBOARD (NO ADMIN / LOGIN BUTTONS AS REQUESTED)
 # -------------------------------------------------------------
 
-@app.route('/')
-def index():
+def get_gallery_samples():
     """
-    Public interactive dashboard for Traffic Signal & Sign Recognition.
-    Contains NO admin button and NO login button.
+    Builds structured traffic sign, signal, and marking catalog.
     """
-    # Load all Indian road signs and signals from database
     db_items = db.get_all_gallery_items(only_active=True)
     samples = []
     if db_items:
@@ -79,7 +90,8 @@ def index():
                 "filename": item["filename"],
                 "class_name": item["class_key"],
                 "display_name": item["display_name"],
-                "hindi_name": item["hindi_name"] or "",
+                "marathi_name": item.get("marathi_name") or "",
+                "hindi_name": item.get("hindi_name") or "",
                 "category": item["category"],
                 "action": item["action"],
                 "meaning": item["meaning"] or "",
@@ -90,7 +102,6 @@ def index():
                 "color": item["color"] or "#3b82f6"
             })
     else:
-        # Fallback to files in SAMPLES_FOLDER
         if os.path.exists(SAMPLES_FOLDER):
             for f in sorted(os.listdir(SAMPLES_FOLDER)):
                 if f.lower().endswith(('.jpg', '.png')) and not f.endswith('_real.jpg'):
@@ -100,6 +111,7 @@ def index():
                         "filename": f,
                         "class_name": class_key,
                         "display_name": meta.get("display_name", class_key.replace('_', ' ')),
+                        "marathi_name": meta.get("marathi_name", ""),
                         "hindi_name": meta.get("hindi_name", ""),
                         "category": meta.get("category", "general"),
                         "action": meta.get("action", ""),
@@ -110,7 +122,31 @@ def index():
                         "shape": meta.get("shape", ""),
                         "color": meta.get("color", "#3b82f6")
                     })
-    return render_template('index.html', samples=samples, all_classes=CLASSES)
+    return samples
+
+
+@app.route('/')
+def index():
+    """
+    Public Welcome & Educational Portal for Indian Traffic Signals & Rules.
+    Contains animated hero section, traffic light simulator, comprehensive traffic rules,
+    signal meanings, signs encyclopedia, and sidebar navigation.
+    """
+    samples = get_gallery_samples()
+    junctions = db.get_all_junctions()
+    primary_signal = db.get_junction_state("JN-MAIN") or (junctions[0] if junctions else None)
+    return render_template('index.html', samples=samples, all_classes=CLASSES, junctions=junctions, signal=primary_signal)
+
+
+@app.route('/recognize')
+def recognize():
+    """
+    Dedicated AI Recognition Console Page.
+    Houses the interactive image upload, live webcam scanner, dashcam simulator,
+    AI Recognition HUD, and explainability visualizations with scanning animations.
+    """
+    samples = get_gallery_samples()
+    return render_template('recognize.html', samples=samples, all_classes=CLASSES)
 
 
 @app.route('/api/samples/<filename>')
@@ -280,6 +316,18 @@ def admin_logout():
     return redirect(url_for('admin_login'))
 
 
+@app.route('/admin/api/logout', methods=['POST', 'GET'])
+def admin_api_logout():
+    """
+    Terminates admin session immediately on page unload, leave, or reload beacon.
+    """
+    session.pop('admin_logged_in', None)
+    session.pop('admin_user', None)
+    session.pop('admin_role', None)
+    session.clear()
+    return jsonify({"status": "logged_out", "message": "Admin logged out successfully."}), 200
+
+
 @app.route('/admin/api/signals/override', methods=['POST'])
 def admin_signal_override():
     """
@@ -388,6 +436,102 @@ def admin_signal_override():
 
 
 # -------------------------------------------------------------
+# ADMIN JUNCTION MANAGEMENT APIS (ADD / EDIT / DELETE JUNCTION)
+# -------------------------------------------------------------
+
+@app.route('/admin/api/junction/add', methods=['POST'])
+def admin_junction_add():
+    """
+    Creates and registers a new traffic signal junction in the metropolitan network.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() if request.is_json else request.form
+    j_id = data.get("junction_id", "").strip()
+    j_name = data.get("junction_name", "").strip()
+    green_dur = data.get("green_duration", 30)
+    mode = data.get("mode", "AUTO").strip().upper()
+
+    if not j_id:
+        return jsonify({"error": "Junction ID is required (e.g. JN-AIRPORT)"}), 400
+    if not j_name:
+        return jsonify({"error": "Junction Name is required"}), 400
+
+    try:
+        green_dur = int(green_dur)
+    except (ValueError, TypeError):
+        green_dur = 30
+
+    new_junc, err = db.add_junction(j_id, j_name, green_duration=green_dur, mode=mode)
+    if err:
+        return jsonify({"error": err}), 400
+
+    all_juncs = db.get_all_junctions()
+    return jsonify({
+        "status": "success",
+        "message": f"Junction '{new_junc['junction_id']}' added successfully.",
+        "junction": new_junc,
+        "junctions": all_juncs
+    })
+
+
+@app.route('/admin/api/junction/edit/<junction_id>', methods=['POST'])
+def admin_junction_edit(junction_id):
+    """
+    Edits existing junction name, green phase duration, and operating mode.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() if request.is_json else request.form
+    j_name = data.get("junction_name", "").strip()
+    green_dur = data.get("green_duration")
+    mode = data.get("mode", "").strip().upper()
+
+    if not j_name:
+        return jsonify({"error": "Junction Name cannot be empty"}), 400
+
+    if green_dur is not None:
+        try:
+            green_dur = int(green_dur)
+        except (ValueError, TypeError):
+            green_dur = 30
+
+    updated, err = db.update_junction_info(junction_id, junction_name=j_name, green_duration=green_dur, mode=mode)
+    if err:
+        return jsonify({"error": err}), 400
+
+    all_juncs = db.get_all_junctions()
+    return jsonify({
+        "status": "success",
+        "message": f"Junction '{junction_id}' updated successfully.",
+        "junction": updated,
+        "junctions": all_juncs
+    })
+
+
+@app.route('/admin/api/junction/delete/<junction_id>', methods=['POST'])
+def admin_junction_delete(junction_id):
+    """
+    Deletes a junction from the network (enforces at least 1 remaining).
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    success, msg = db.delete_junction(junction_id)
+    if not success:
+        return jsonify({"error": msg}), 400
+
+    all_juncs = db.get_all_junctions()
+    return jsonify({
+        "status": "success",
+        "message": msg,
+        "junctions": all_juncs
+    })
+
+
+# -------------------------------------------------------------
 # ADMIN GALLERY MANAGEMENT APIS (ADD / REMOVE SIGNS)
 # -------------------------------------------------------------
 
@@ -407,6 +551,7 @@ def admin_gallery_add():
         return jsonify({"error": "Empty file uploaded"}), 400
 
     display_name = request.form.get("display_name", "New Traffic Sign").strip()
+    marathi_name = request.form.get("marathi_name", "").strip()
     hindi_name = request.form.get("hindi_name", "").strip()
     category = request.form.get("category", "mandatory").strip()
     irc_code = request.form.get("irc_code", "IRC:67").strip()
@@ -427,6 +572,7 @@ def admin_gallery_add():
         filename=filename,
         class_key=class_key,
         display_name=display_name,
+        marathi_name=marathi_name,
         hindi_name=hindi_name,
         category=category,
         action=action,
@@ -463,6 +609,52 @@ def admin_gallery_delete(item_id):
         "status": "success",
         "message": f"Sign removed from gallery successfully.",
         "deleted_filename": fname
+    })
+
+
+@app.route('/admin/api/change-password', methods=['POST'])
+@app.route('/admin/api/update-credentials', methods=['POST'])
+def admin_change_password():
+    """
+    Enables logged-in admin to securely change their username, password, or both.
+    """
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json() if request.is_json else request.form
+    current_pwd = data.get("current_password", "").strip()
+    new_username = data.get("new_username", "").strip()
+    new_pwd = data.get("new_password", "").strip()
+    confirm_pwd = data.get("confirm_password", "").strip()
+
+    if not current_pwd:
+        return jsonify({"error": "Current password is required to authorize changes"}), 400
+
+    username = session.get("admin_user", "srushti@123")
+
+    if new_pwd:
+        if len(new_pwd) < 4:
+            return jsonify({"error": "New password must be at least 4 characters long"}), 400
+        if new_pwd != confirm_pwd:
+            return jsonify({"error": "New password and confirmation do not match"}), 400
+
+    if not new_pwd and (not new_username or new_username == username):
+        return jsonify({"error": "Please enter a new username or new password to update"}), 400
+
+    success, msg, final_username = db.update_admin_credentials(
+        username,
+        current_pwd,
+        new_username=new_username if (new_username and new_username != username) else None,
+        new_password=new_pwd if new_pwd else None
+    )
+    if not success:
+        return jsonify({"error": msg}), 400
+
+    session["admin_user"] = final_username
+    return jsonify({
+        "status": "success",
+        "message": msg,
+        "new_username": final_username
     })
 
 
@@ -543,13 +735,13 @@ if __name__ == '__main__':
     parser.add_argument("--host", "-H", type=str, default="0.0.0.0", help="Host address (default: 0.0.0.0)")
     args = parser.parse_args()
 
-    # Determine desired port avoiding port 5000
+    # Strictly default to Port 5050 for this project
     if args.port is not None:
         selected_port = args.port
     elif "PORT" in os.environ:
         selected_port = int(os.environ["PORT"])
     else:
-        selected_port = find_free_port(start_port=5050)
+        selected_port = 5050
 
     print("="*60)
     print("[SYSTEM] TRAFFIC SIGNAL RECOGNITION SERVER")

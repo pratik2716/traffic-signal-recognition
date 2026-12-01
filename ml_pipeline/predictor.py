@@ -122,6 +122,78 @@ class TrafficSignalPredictor:
         chroma_pixels = np.sum(mask_red | mask_amber | mask_green | mask_blue)
         return float(chroma_pixels / (total_pixels + 1e-6))
 
+    def is_human_dominant(self, img_rgb):
+        """
+        Detects prominent human skin tones (selfies, human faces, portraits)
+        to reject out-of-distribution non-traffic images.
+        Requires high skin saturation and significant central face coverage.
+        """
+        H, W = img_rgb.shape[:2]
+        hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
+        h, s, v = cv2.split(hsv)
+        ycrcb = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2YCrCb)
+        y, cr, cb = cv2.split(ycrcb)
+        skin_mask = (
+            (h >= 0) & (h <= 25) & (s >= 55) & (s <= 180) & (v >= 65) &
+            (cr >= 135) & (cr <= 175) & (cb >= 85) & (cb <= 128)
+        )
+        skin_ratio = float(np.sum(skin_mask)) / (H * W + 1e-6)
+        center_skin = skin_mask[int(H * 0.25):int(H * 0.75), int(W * 0.25):int(W * 0.75)]
+        center_ratio = float(np.sum(center_skin)) / (center_skin.size + 1e-6)
+        return skin_ratio > 0.32 or center_ratio > 0.40
+
+    def _build_non_traffic_result(self, latency_ms, explain=True, vis_dict=None):
+        """
+        Builds standardized response when input is rejected as non-traffic.
+        """
+        meta = self.class_metadata.get("Non_Traffic_Image", {
+            "category": "unrecognized",
+            "display_name": "No Traffic Sign or Rule Detected",
+            "marathi_name": "कोणतेही वाहतूक चिन्ह किंवा नियम आढळले नाही",
+            "irc_code": "N/A - Non-Traffic Image",
+            "mva_section": "Rule 119 CMV - Upload valid traffic sign or signal",
+            "penalty": "N/A",
+            "action": "UPLOAD VALID TRAFFIC SIGN OR ROAD SIGNAL",
+            "meaning": "The provided image does not match any recognized Indian traffic sign, road marking, or signal. Please upload a clear photo of an official traffic sign or road signal.",
+            "shape": "Irrelevant / Non-traffic",
+            "color": "#64748b"
+        })
+        result = {
+            "predicted_class": "Non_Traffic_Image",
+            "display_name": meta.get("display_name", "No Traffic Sign or Rule Detected"),
+            "marathi_name": meta.get("marathi_name", "कोणतेही वाहतूक चिन्ह किंवा नियम आढळले नाही"),
+            "irc_code": meta.get("irc_code", "N/A"),
+            "mva_section": meta.get("mva_section", "Rule 119"),
+            "penalty": meta.get("penalty", "N/A"),
+            "category": "unrecognized",
+            "action": meta.get("action", "UPLOAD VALID TRAFFIC SIGN OR ROAD SIGNAL"),
+            "meaning": meta.get("meaning", "The provided image does not match any recognized Indian traffic sign, road marking, or signal."),
+            "shape": meta.get("shape", "Non-traffic"),
+            "confidence": 0.0,
+            "confidence_pct": "0.0%",
+            "theme_color": "#64748b",
+            "model_key": "rf",
+            "model_name": "Traffic Signal Recognition AI",
+            "latency_ms": round(latency_ms, 2),
+            "top_predictions": [
+                {
+                    "class_name": "Non_Traffic_Image",
+                    "display_name": meta.get("display_name", "No Traffic Sign or Rule Detected"),
+                    "marathi_name": meta.get("marathi_name", "कोणतेही वाहतूक चिन्ह किंवा नियम आढळले नाही"),
+                    "probability": 1.0,
+                    "confidence_pct": "100%"
+                }
+            ]
+        }
+        if explain and vis_dict:
+            result["visualizations"] = {
+                "preprocessed_b64": self._mat_to_base64_png(vis_dict.get("preprocessed")),
+                "hog_map_b64": self._mat_to_base64_png(vis_dict.get("hog_image")),
+                "edges_b64": self._mat_to_base64_png(vis_dict.get("edges"), is_rgb=False),
+                "feature_dimension": vis_dict.get("feature_dim", 1815)
+            }
+        return result
+
     def find_sign_rois(self, img_rgb):
         """
         Locates candidate traffic sign and signal bounding boxes in a road scene
@@ -175,6 +247,19 @@ class TrafficSignalPredictor:
         raw_rgb = self.decode_input_image(img_input)
         H, W = raw_rgb.shape[:2]
 
+        # 1B. Rejection of human selfie / portrait
+        if self.is_human_dominant(raw_rgb):
+            full_feat, full_vis = self.extractor.extract_features(raw_rgb, visualize=True)
+            latency_ms = (time.perf_counter() - t_start) * 1000.0
+            return self._build_non_traffic_result(latency_ms=latency_ms, explain=explain, vis_dict=full_vis)
+
+        # 1C. Rejection of blank / uniform / solid color non-traffic images
+        gray_frame = cv2.cvtColor(raw_rgb, cv2.COLOR_RGB2GRAY)
+        if float(np.var(gray_frame)) < 15.0:
+            full_feat, full_vis = self.extractor.extract_features(raw_rgb, visualize=True)
+            latency_ms = (time.perf_counter() - t_start) * 1000.0
+            return self._build_non_traffic_result(latency_ms=latency_ms, explain=explain, vis_dict=full_vis)
+
         # 2. Evaluate full frame first
         full_feat, full_vis = self.extractor.extract_features(raw_rgb, visualize=True)
         full_scaled = self.scaler.transform([full_feat])
@@ -183,14 +268,14 @@ class TrafficSignalPredictor:
         full_label = self.label_encoder.inverse_transform([full_top_idx])[0]
         full_prob = float(full_probs[full_top_idx])
 
-        # If full frame is already a focused traffic sign or signal (e.g. cropped gallery sample or closeup)
-        if full_label != "Normal_Road_No_Sign" and full_prob >= 0.15:
+        # If full frame is a focused traffic sign or signal, recognize it immediately
+        if full_label != "Normal_Road_No_Sign":
             pred_label = full_label
             raw_confidence = full_prob
             probabilities = full_probs
             vis_dict = full_vis
             p_top3_sum = sum(np.sort(probabilities)[::-1][:3]) + 1e-6
-            confidence = min(0.98, max(0.45, raw_confidence / p_top3_sum))
+            confidence = min(0.98, max(0.48, raw_confidence / p_top3_sum))
         else:
             # 3. Full frame is road/uncertain; scan candidate sign ROIs in the scene
             best_candidate = None
@@ -199,14 +284,23 @@ class TrafficSignalPredictor:
             if H >= 120 and W >= 120:
                 candidates = self.find_sign_rois(raw_rgb)
                 for crop, cx, cy, cw, ch, carea in candidates:
+                    aspect = float(cw) / float(ch)
+                    if not (0.60 <= aspect <= 1.65):
+                        continue
+                    crop_chroma = self.check_sign_chroma(crop)
+                    if crop_chroma < 0.025:
+                        continue
+
                     cfeat, cvis = self.extractor.extract_features(crop, visualize=True)
                     cscaled = self.scaler.transform([cfeat])
                     cprobs = active_model.predict_proba(cscaled)[0]
                     ctop_idx = int(np.argmax(cprobs))
                     clabel = self.label_encoder.inverse_transform([ctop_idx])[0]
                     cprob = float(cprobs[ctop_idx])
+                    sorted_cp = np.sort(cprobs)[::-1]
+                    margin = sorted_cp[0] - sorted_cp[1]
 
-                    if clabel != "Normal_Road_No_Sign" and cprob > 0.11:
+                    if clabel != "Normal_Road_No_Sign" and cprob >= 0.25 and margin >= 0.08:
                         if cprob > best_sign_prob:
                             best_sign_prob = cprob
                             best_candidate = (clabel, cprob, cprobs, cvis, crop)
@@ -216,20 +310,32 @@ class TrafficSignalPredictor:
                 p_top3_sum = sum(np.sort(probabilities)[::-1][:3]) + 1e-6
                 confidence = min(0.96, max(0.55, raw_confidence / p_top3_sum))
             else:
-                pred_label = "Normal_Road_No_Sign"
-                raw_confidence = full_prob
-                probabilities = full_probs
-                vis_dict = full_vis
-                confidence = min(0.96, max(0.75, raw_confidence * 3.5))
+                # 4. Check if it is a genuine road scene (Normal_Road_No_Sign)
+                hsv = cv2.cvtColor(raw_rgb, cv2.COLOR_RGB2HSV)
+                s = hsv[:, :, 1]
+                low_sat = float(np.mean(s < 70))
+
+                if (full_label == "Normal_Road_No_Sign" and full_prob >= 0.22 and (low_sat >= 0.35 or full_prob >= 0.35)) or low_sat >= 0.65:
+                    pred_label = "Normal_Road_No_Sign"
+                    raw_confidence = full_prob
+                    probabilities = full_probs
+                    vis_dict = full_vis
+                    confidence = min(0.96, max(0.70, raw_confidence * 2.8))
+                else:
+                    # Non-traffic image rejection
+                    latency_ms = (time.perf_counter() - t_start) * 1000.0
+                    return self._build_non_traffic_result(latency_ms=latency_ms, explain=explain, vis_dict=full_vis)
 
         # 6. Top-3 predictions
         top_indices = np.argsort(probabilities)[::-1][:3]
         top_predictions = []
         for idx in top_indices:
             name = self.label_encoder.inverse_transform([idx])[0]
+            m = self.class_metadata.get(name, {})
             top_predictions.append({
                 "class_name": name,
-                "display_name": name.replace('_', ' '),
+                "display_name": m.get("display_name", name.replace('_', ' ')),
+                "marathi_name": m.get("marathi_name", ""),
                 "probability": float(probabilities[idx]),
                 "confidence_pct": f"{probabilities[idx] * 100:.1f}%"
             })
@@ -238,7 +344,7 @@ class TrafficSignalPredictor:
         meta = self.class_metadata.get(pred_label, {
             "category": "general",
             "display_name": pred_label.replace('_', ' '),
-            "hindi_name": "यातायात संकेत",
+            "marathi_name": "",
             "irc_code": "IRC:67",
             "mva_section": "Sec 119 MVA",
             "penalty": "Standard Road Discipline",
@@ -254,7 +360,7 @@ class TrafficSignalPredictor:
         result = {
             "predicted_class": pred_label,
             "display_name": meta.get("display_name", pred_label.replace('_', ' ')),
-            "hindi_name": meta.get("hindi_name", ""),
+            "marathi_name": meta.get("marathi_name", ""),
             "irc_code": meta.get("irc_code", "IRC:67"),
             "mva_section": meta.get("mva_section", "Sec 119 MVA"),
             "penalty": meta.get("penalty", "Standard"),

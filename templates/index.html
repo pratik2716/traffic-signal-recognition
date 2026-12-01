@@ -1,401 +1,684 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Indian Traffic Signal & Sign Recognition | Classical Machine Learning</title>
+  <title>Indian Traffic Signal & Road Rules Recognition AI | Welcome Portal</title>
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- FontAwesome 6 Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-  <!-- Custom Modern Responsive CSS -->
+  <!-- Custom Fresh Responsive CSS -->
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
 
-  <!-- Top Navigation (NO Admin Button, NO Login Button) -->
-  <nav class="navbar navbar-custom">
+  <!-- Top Navigation Bar -->
+  <nav class="navbar navbar-custom sticky-top">
     <div class="container-fluid px-sm-3 px-lg-4 d-flex justify-content-between align-items-center">
-      <a class="brand-badge" href="/">
-        <span class="icon-glow">🚦</span>
-        <span>Traffic Signal & Sign AI</span>
-      </a>
       <div class="d-flex align-items-center gap-2">
-        <span class="tag-badge d-none d-md-inline-block">
-          <i class="fa-solid fa-microchip me-1"></i> Classical ML (HOG + LBP + SVM/RF)
-        </span>
-        <span class="tag-badge bg-dark text-success border-success">
-          <i class="fa-solid fa-circle-dot me-1 text-success"></i> System Online
-        </span>
+        <button class="btn btn-outline-info btn-sm px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideDashboard" aria-controls="sideDashboard" title="Open Navigation Dashboard">
+          <i class="fa-solid fa-bars-staggered me-1"></i> Dashboard
+        </button>
+        <a class="brand-badge ms-1" href="/">
+          <span class="icon-glow">🚦</span>
+          <span>Traffic Portal</span>
+        </a>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <a href="/recognize" class="btn btn-primary btn-sm px-3 py-1 shadow-sm d-flex align-items-center gap-2 hero-nav-btn">
+          <i class="fa-solid fa-microchip"></i>
+          <span class="d-none d-sm-inline">AI Recognition Console</span>
+          <span class="d-sm-none">Console</span>
+        </a>
       </div>
     </div>
   </nav>
 
+  <!-- SIDE DASHBOARD DRAWER (CONTENT-WISE NAVIGATION) -->
+  <div class="offcanvas offcanvas-start bg-dark text-white border-secondary" tabindex="-1" id="sideDashboard" aria-labelledby="sideDashboardLabel" style="max-width: 330px;">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-50">
+      <div class="d-flex align-items-center gap-2">
+        <span class="fs-4">🚦</span>
+        <div>
+          <h6 class="offcanvas-title fw-bold text-white mb-0" id="sideDashboardLabel">Traffic AI Dashboard</h6>
+          <span class="text-muted small" style="font-size: 0.68rem;">Content-Wise Quick Navigation</span>
+        </div>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-3">
+      
+      <div class="side-nav-group mb-4">
+        <div class="text-muted small fw-bold text-uppercase px-2 mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">SYSTEM WORKSPACES</div>
+        <a href="#welcome-hero" class="side-nav-link active d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-white mb-1" data-bs-dismiss="offcanvas">
+          <span><i class="fa-solid fa-house text-info me-2"></i> Welcome & Overview</span>
+          <span class="badge bg-primary" style="font-size: 0.65rem;">Home</span>
+        </a>
+        <a href="/recognize" class="side-nav-link d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-light mb-1">
+          <span><i class="fa-solid fa-microchip text-primary me-2"></i> AI Recognition Console</span>
+          <span class="badge bg-success" style="font-size: 0.65rem;">Live AI</span>
+        </a>
+      </div>
+
+      <div class="side-nav-group mb-4">
+        <div class="text-muted small fw-bold text-uppercase px-2 mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">TRAFFIC EDUCATION & RULES</div>
+        <a href="#signals-guide" class="side-nav-link d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-light mb-1" data-bs-dismiss="offcanvas">
+          <span><i class="fa-solid fa-traffic-light text-warning me-2"></i> Traffic Signal Meanings</span>
+          <span class="badge bg-dark border border-warning text-warning" style="font-size: 0.65rem;">6 Signals</span>
+        </a>
+        <a href="#rules-guide" class="side-nav-link d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-light mb-1" data-bs-dismiss="offcanvas">
+          <span><i class="fa-solid fa-scale-balanced text-success me-2"></i> Major Indian Traffic Rules</span>
+          <span class="badge bg-dark border border-success text-success" style="font-size: 0.65rem;">8 Laws</span>
+        </a>
+        <a href="#gallery-section" class="side-nav-link d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-light mb-1" data-bs-dismiss="offcanvas">
+          <span><i class="fa-solid fa-images text-info me-2"></i> Indian Signs Gallery</span>
+          <span class="badge bg-dark border border-info text-info" style="font-size: 0.65rem;">93+ Signs</span>
+        </a>
+        <a href="#junctions-status" class="side-nav-link d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-light mb-1" data-bs-dismiss="offcanvas">
+          <span><i class="fa-solid fa-sliders text-danger me-2"></i> Live Urban Junctions</span>
+          <span class="badge bg-dark border border-danger text-danger" style="font-size: 0.65rem;">Live Sync</span>
+        </a>
+      </div>
+
+      <div class="side-nav-group pt-3 border-top border-secondary border-opacity-25">
+        <div class="text-muted small fw-bold text-uppercase px-2 mb-2" style="font-size: 0.68rem; letter-spacing: 0.5px;">STANDARDS & COMPLIANCE</div>
+        <div class="p-2 rounded bg-black border border-secondary border-opacity-25 text-muted small" style="font-size: 0.72rem;">
+          <div><i class="fa-solid fa-check text-success me-1"></i> IRC:67-2012 Road Signs</div>
+          <div><i class="fa-solid fa-check text-success me-1"></i> IRC:35 Road Markings</div>
+          <div><i class="fa-solid fa-check text-success me-1"></i> Motor Vehicles Act 2019</div>
+          <div><i class="fa-solid fa-check text-success me-1"></i> English & मराठी Translation</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Main Container -->
   <main class="container-fluid px-sm-3 px-lg-4 py-3 py-md-4">
     
-    <!-- Top Header Banner - Ratio Responsive -->
-    <div class="row mb-3">
-      <div class="col-12">
-        <div class="glass-card p-3 p-md-4 d-flex header-banner-stack justify-content-between align-items-md-center gap-3">
+    <!-- SECTION 1: ANIMATED HERO SHOWCASE -->
+    <section id="welcome-hero" class="hero-welcome-section mb-5 p-4 p-md-5 glass-card position-relative overflow-hidden">
+      <div class="row align-items-center g-4">
+        <div class="col-12 col-lg-7">
+          <div class="d-inline-flex align-items-center gap-2 mb-3 px-3 py-1 rounded-pill hero-badge">
+            <span class="pulse-dot"></span>
+            <span class="small fw-semibold text-white">IRC:67-2012 Certified • Motor Vehicles Act 2019</span>
+          </div>
+          <h1 class="display-6 fw-extrabold text-white mb-2 hero-title">
+            Intelligent Traffic Signal & Sign Recognition
+          </h1>
+          <h2 class="h5 text-warning fw-semibold mb-3">
+            भारतीय रस्ते वाहतूक संकेत व नियम ओळख प्रणाली
+          </h2>
+          <p class="text-light-50 mb-4 fs-6 leading-relaxed">
+            Non-deep-learning computer vision portal trained specifically for Indian road traffic environments.
+            Explore 90+ IRC:67 road signs, traffic signals, road markings, and police/driver hand signals with bilingual English & Marathi guidance.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="/recognize" class="btn btn-primary btn-lg px-4 py-2 hero-cta-btn">
+              <i class="fa-solid fa-microchip me-2"></i> Launch AI Recognition Console (नवीन पानावर उघडा)
+            </a>
+            <a href="#signals-guide" class="btn btn-outline-info btn-lg px-4 py-2">
+              <i class="fa-solid fa-traffic-light me-2"></i> Learn Signal Rules
+            </a>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5 text-center">
+          <div class="hero-signal-stage mx-auto p-4 rounded-4 position-relative">
+            <div class="hero-signal-head mx-auto">
+              <div id="heroLampRed" class="hero-signal-lamp red"></div>
+              <div id="heroLampYellow" class="hero-signal-lamp yellow"></div>
+              <div id="heroLampGreen" class="hero-signal-lamp green active"></div>
+            </div>
+            <!-- Direct Digital Countdown (No box / No borders) -->
+            <div id="heroSignalTimer" class="hero-digital-countdown text-success my-2">20s</div>
+            <div class="hero-status-pill mt-1">
+              <span id="heroSignalStateText" class="fw-bold text-success">GREEN SIGNAL - PROCEED (पुढे जा)</span>
+            </div>
+            <div class="row g-2 mt-3 text-start">
+              <div class="col-6">
+                <div class="hero-stat-box p-2 rounded-3">
+                  <div class="text-muted small" style="font-size: 0.68rem;">STANDARD</div>
+                  <div class="fw-bold text-white small">IRC:67-2012</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="hero-stat-box p-2 rounded-3">
+                  <div class="text-muted small" style="font-size: 0.68rem;">LANGUAGES</div>
+                  <div class="fw-bold text-warning small">English + मराठी</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="hero-stat-box p-2 rounded-3">
+                  <div class="text-muted small" style="font-size: 0.68rem;">GALLERY SIGNS</div>
+                  <div class="fw-bold text-success small">93+ Validated Signs</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="hero-stat-box p-2 rounded-3">
+                  <div class="text-muted small" style="font-size: 0.68rem;">RECOGNITION</div>
+                  <div class="fw-bold text-info small">Separate AI Console</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INDIAN TRAFFIC SIGNALS & LIGHTS EXPLAINED -->
+    <section id="signals-guide" class="mb-5">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
+        <div>
+          <h3 class="fw-bold text-white mb-1 fs-4">
+            <i class="fa-solid fa-traffic-light text-warning me-2"></i>Indian Traffic Signals & Phases Meaning
+          </h3>
+          <p class="text-muted small mb-0">Official meanings, legal mandates, and driver responsibilities under Rule 119 CMV Rules & IRC:67.</p>
+        </div>
+        <span class="badge bg-dark border border-warning text-warning px-3 py-2">6 Standard Signal States</span>
+      </div>
+
+      <div class="row g-3 g-md-4">
+        
+        <!-- Signal 1: RED -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-danger">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red active" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light yellow" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light green" style="width: 24px; height: 24px;"></div>
+              </div>
+              <div>
+                <span class="badge bg-danger text-uppercase px-2 py-1">MANDATORY STOP</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Red Signal (लाल दिवा)</h5>
+                <span class="text-warning small fw-bold">थांबा (Stop Immediately)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Vehicular traffic facing a steady red signal must come to a complete stop before the designated stop line or first pedestrian crossing line. No forward or turning movement permitted unless indicated by a separate green filter arrow.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-danger fw-bold"><i class="fa-solid fa-gavel me-1"></i> Violation Penalty: ₹1,000 to ₹5,000</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">Sec 119/184 MVA (Dangerous Driving / Signal Jumping)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal 2: AMBER / YELLOW -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-warning">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light yellow active" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light green" style="width: 24px; height: 24px;"></div>
+              </div>
+              <div>
+                <span class="badge bg-warning text-dark text-uppercase px-2 py-1">CLEAR INTERSECTION</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Amber Signal (पिवळा दिवा)</h5>
+                <span class="text-warning small fw-bold">सावध राहा (Prepare to Stop)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Indicates impending red phase. Drivers must stop before the stop line unless the vehicle is already inside the intersection or stopping abruptly would cause a dangerous rear-end collision. Never accelerate to beat an amber light.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-warning fw-bold"><i class="fa-solid fa-gavel me-1"></i> Accelerating on Amber: ₹1,000 Fine</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">Sec 177 MVA / IRC:67 Compliance</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal 3: GREEN -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-success">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light yellow" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light green active" style="width: 24px; height: 24px;"></div>
+              </div>
+              <div>
+                <span class="badge bg-success text-uppercase px-2 py-1">PROCEED SAFELY</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Green Signal (हिरवा दिवा)</h5>
+                <span class="text-success small fw-bold">पुढे जा (Proceed with Care)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Vehicular traffic may proceed straight through or turn left/right unless a regulatory sign prohibits such turns. Turning vehicles must yield the right-of-way to pedestrians legitimately crossing the intersection.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i> Flow Rule: Yield to Pedestrians First</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">Rule 119 CMV Rules / IRC:67 Section 4</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal 4: FLASHING AMBER -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-warning">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light yellow active animate-pulse" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light green" style="width: 24px; height: 24px;"></div>
+              </div>
+              <div>
+                <span class="badge bg-warning text-dark text-uppercase px-2 py-1">FLASHING CAUTION</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Flashing Amber (लुकलुकणारा पिवळा)</h5>
+                <span class="text-warning small fw-bold">सावधतेने पुढे जा (Caution Mode)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Operated during night hours, low-traffic periods, or construction zones. Drivers must decelerate to under 20 km/h, look left and right for crossing traffic, and proceed through the junction with utmost caution.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-warning fw-bold"><i class="fa-solid fa-shield-halved me-1"></i> Night Safe Speed: Max 20 km/h</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">IRC:67 Night Caution Protocols</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal 5: FLASHING RED -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-danger">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red active animate-pulse" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light yellow" style="width: 24px; height: 24px;"></div>
+                <div class="signal-light green" style="width: 24px; height: 24px;"></div>
+              </div>
+              <div>
+                <span class="badge bg-danger text-uppercase px-2 py-1">STOP & YIELD</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Flashing Red (लुकलुकणारा लाल)</h5>
+                <span class="text-danger small fw-bold">पूर्ण थांबा आणि तपासा (Dead Stop)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Functions identically to an illuminated Stop Sign. Drivers must come to a dead stop before entering the crosswalk/intersection, yield to all vehicles on the intersecting priority road, and only proceed when completely clear.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-danger fw-bold"><i class="fa-solid fa-gavel me-1"></i> Failure to Stop: ₹1,000 Fine</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">Sec 119 MVA / Mandatory Stop Rule</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal 6: PEDESTRIAN SIGNALS -->
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="glass-card p-4 h-100 animated-card border-top border-4 border-info">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="signal-housing" style="padding: 6px; gap: 6px;">
+                <div class="signal-light red" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-hand text-muted" style="font-size: 0.65rem;"></i>
+                </div>
+                <div class="signal-light green active" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-person-walking text-white" style="font-size: 0.7rem;"></i>
+                </div>
+              </div>
+              <div>
+                <span class="badge bg-info text-dark text-uppercase px-2 py-1">CROSSWALK SIGNAL</span>
+                <h5 class="fw-bold text-white mb-0 mt-1">Pedestrian Signal (पादचारी दिवा)</h5>
+                <span class="text-info small fw-bold">पादचारी मार्ग (Walk / Wait)</span>
+              </div>
+            </div>
+            <p class="text-light-50 small mb-3">
+              Illuminated Walking Green Person grants pedestrians exclusive right-of-way over all vehicular traffic on zebra crossings. Standing Red Person prohibits stepping off the sidewalk into vehicular carriageway.
+            </p>
+            <div class="p-2 rounded bg-black border border-secondary border-opacity-25 small">
+              <div class="text-info fw-bold"><i class="fa-solid fa-person-walking me-1"></i> Priority: Pedestrians have absolute right</div>
+              <div class="text-muted mt-1" style="font-size: 0.72rem;">Sec 119 MVA & IRC:67 Crosswalk Regulations</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 3: MAJOR INDIAN ROAD TRAFFIC RULES & MVA LAWS -->
+    <section id="rules-guide" class="mb-5">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
+        <div>
+          <h3 class="fw-bold text-white mb-1 fs-4">
+            <i class="fa-solid fa-scale-balanced text-success me-2"></i>Major Indian Road Traffic Rules & Legal Penalties
+          </h3>
+          <p class="text-muted small mb-0">Crucial road discipline mandates codified under the Motor Vehicles (Amendment) Act 2019.</p>
+        </div>
+        <span class="badge bg-dark border border-success text-success px-3 py-2">MVA 2019 Enforcement</span>
+      </div>
+
+      <div class="row g-3 g-md-4">
+        
+        <!-- Rule 1: Speed Limits -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🏎️</span>
+              <span class="badge bg-danger">Sec 112 MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Mandatory Speed Limits</h5>
+            <div class="text-warning small mb-2">गती मर्यादा उल्लंघन</div>
+            <p class="text-muted small mb-3">
+              Drivers must never exceed designated speed limits (Expressways: 120 km/h, Highways: 100 km/h, Urban roads: 50 km/h).
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹1,000 to ₹4,000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 2: Helmets -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">⛑️</span>
+              <span class="badge bg-warning text-dark">Sec 129 MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Protective Headgear (Helmets)</h5>
+            <div class="text-warning small mb-2">हेल्मेट वापरणे बंधनकारक</div>
+            <p class="text-muted small mb-3">
+              Both rider and pillion passenger above 4 years of age must wear ISI/BIS certified helmets with chinstraps securely fastened.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹1,000 + 3-Mo License Suspension</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 3: Seat Belts -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🎗️</span>
+              <span class="badge bg-info text-dark">Sec 194B MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Seat Belts for All Occupants</h5>
+            <div class="text-warning small mb-2">सीट बेल्ट लावणे</div>
+            <p class="text-muted small mb-3">
+              Every person seated in a motor vehicle (front and rear passenger seats) must wear an approved 3-point lap & sash seatbelt.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹1,000 per violation</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 4: Mobile Phone -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">📵</span>
+              <span class="badge bg-danger">Sec 184(c) MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Mobile Phone Use While Driving</h5>
+            <div class="text-warning small mb-2">मोबाईल फोनचा वापर बंदी</div>
+            <p class="text-muted small mb-3">
+              Holding, calling, or texting on hand-held devices while operating a motor vehicle is classified as dangerous driving.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹1,000 to ₹5,000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 5: Drunk Driving -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🚫</span>
+              <span class="badge bg-danger">Sec 185 MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Drunk Driving (Zero Tolerance)</h5>
+            <div class="text-warning small mb-2">दारू पिऊन वाहन चालवणे</div>
+            <p class="text-muted small mb-3">
+              Blood Alcohol Concentration (BAC) exceeding 30 mg per 100 ml of blood detected by breath analyzer is a severe non-bailable offense.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹10,000 & Up to 6 Months Jail</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 6: Emergency Vehicles -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🚑</span>
+              <span class="badge bg-danger">Sec 194E MVA</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Emergency Vehicle Right of Way</h5>
+            <div class="text-warning small mb-2">रुग्णवाहिका / अग्निशामक मार्ग</div>
+            <p class="text-muted small mb-3">
+              All vehicles must immediately pull over to the left side of the roadway and stop to provide clear passage for ambulances and fire tenders.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹10,000 & 6 Months Suspension</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 7: Lane Discipline -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🛣️</span>
+              <span class="badge bg-primary">Sec 119/177</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Lane Discipline & Overtaking</h5>
+            <div class="text-warning small mb-2">लेन शिस्त आणि ओव्हरटेकिंग</div>
+            <p class="text-muted small mb-3">
+              Vehicles must keep left on two-way roads. Overtaking must be executed strictly from the right side after indicating turns.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹500 to ₹1,500</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 8: Zebra Crossing -->
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="glass-card p-3 p-md-4 h-100 animated-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fs-2">🦓</span>
+              <span class="badge bg-success">IRC:67 / Sec 119</span>
+            </div>
+            <h5 class="fw-bold text-white mb-1 fs-6">Zebra Crossing Priority</h5>
+            <div class="text-warning small mb-2">झेब्रा क्रॉसिंग पादचारी अधिकार</div>
+            <p class="text-muted small mb-3">
+              Vehicles approaching an uncontrolled pedestrian crossing must reduce speed and stop before the crossing line to yield to crossing pedestrians.
+            </p>
+            <div class="mt-auto p-2 rounded bg-dark border border-secondary border-opacity-25">
+              <span class="text-danger fw-bold small">Fine: ₹1,000 for blocking</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: INDIAN TRAFFIC SIGNS & ROAD MARKINGS GALLERY -->
+    <section id="gallery-section" class="mb-5">
+      <div class="glass-card p-3 p-md-4">
+        
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
           <div>
-            <h1 class="h4 fw-bold text-white mb-1">
-              <i class="fa-solid fa-road text-primary me-2"></i>Intelligent Traffic Signal Recognition
-            </h1>
-            <p class="text-muted mb-0 small">
-              Non-deep-learning computer vision pipeline trained on Indian traffic environments.
-              Extracts 1,815-dimensional HOG, HSV color distributions, and LBP texture descriptors.
+            <h3 class="fw-bold text-white mb-1 fs-4">
+              <i class="fa-solid fa-images text-info me-2"></i>Comprehensive Indian Traffic Signs & Road Markings
+            </h3>
+            <p class="text-muted small mb-0">
+              Click any sign or road marking below to open complete legal details, driver guidelines, and test directly in the AI Console.
             </p>
           </div>
-          <div class="d-flex align-items-center gap-2 gap-sm-3 bg-dark p-2 rounded-3 border border-secondary border-opacity-25 junction-header-widget">
-            <div class="signal-housing" style="flex-direction: row; padding: 5px; gap: 6px;">
-              <div id="widgetNsRed" class="signal-light red active" style="width: 20px; height: 20px;"></div>
-              <div id="widgetNsYellow" class="signal-light yellow" style="width: 20px; height: 20px;"></div>
-              <div id="widgetNsGreen" class="signal-light green" style="width: 20px; height: 20px;"></div>
-            </div>
-            <div>
-              <div class="small fw-semibold text-white text-nowrap">Central Hub Junction</div>
-              <div class="d-flex align-items-center gap-2 mt-1">
-                <span id="widgetModeBadge" class="badge bg-success" style="font-size: 0.65rem;">AUTO CYCLE</span>
-                <span id="widgetTimer" class="badge bg-secondary" style="font-size: 0.65rem;">25s</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Workspace Grid (Stacked on Mobile, Dual Column on Desktop) -->
-    <div class="row g-3 g-md-4">
-
-      <!-- LEFT COLUMN: Input Modality (Upload, Camera, Gallery) -->
-      <div class="col-12 col-lg-6">
-        <div class="glass-card p-3 p-md-4 h-100">
-          
-          <!-- Automated High-Accuracy ML Model (User is never asked to pick) -->
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-2 rounded-3 border border-info border-opacity-25" style="background: rgba(6, 182, 212, 0.08);">
-            <div class="d-flex align-items-center gap-2">
-              <span class="icon-glow text-info" style="font-size: 1rem;">⚡</span>
-              <span class="text-white small fw-bold">HIGH-ACCURACY ML ENGINE:</span>
-              <span class="badge bg-success text-white px-2 py-1" style="font-size: 0.72rem; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);">
-                <i class="fa-solid fa-circle-check me-1"></i> Random Forest (88.2% Accurate)
-              </span>
-            </div>
-            <input type="hidden" id="modelSelect" value="rf">
-            <span class="text-info-emphasis small" style="font-size: 0.7rem;">
-              <i class="fa-solid fa-wand-magic-sparkles text-warning me-1"></i> Auto-Optimized
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-dark border border-info text-info px-3 py-2">
+              {{ samples|length }} Official IRC:67 Signs
             </span>
+            <button type="button" class="btn btn-outline-info btn-sm px-3 py-2 d-none d-sm-inline-block" id="btnOpenSignModal" data-bs-toggle="modal" data-bs-target="#signDetailModal">
+              <i class="fa-solid fa-book-open-reader me-1"></i> Guidelines
+            </button>
+            <a href="/recognize" class="btn btn-primary btn-sm px-3 py-2">
+              <i class="fa-solid fa-microchip me-1"></i> Open AI Console
+            </a>
           </div>
-
-          <!-- Modality Tabs -->
-          <ul class="nav nav-pills mb-3 gap-2 flex-wrap" id="inputPills" role="tablist">
-            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
-              <button class="nav-link active btn-sm w-100" id="pills-upload-tab" data-bs-toggle="pill" data-bs-target="#pills-upload" type="button" role="tab">
-                <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Image
-              </button>
-            </li>
-            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
-              <button class="nav-link btn-sm w-100" id="pills-webcam-tab" data-bs-toggle="pill" data-bs-target="#pills-webcam" type="button" role="tab">
-                <i class="fa-solid fa-video me-1"></i> Live Camera
-              </button>
-            </li>
-            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
-              <button class="nav-link btn-sm w-100" id="pills-video-tab" data-bs-toggle="pill" data-bs-target="#pills-video" type="button" role="tab">
-                <i class="fa-solid fa-film me-1"></i> Demo Dashcam
-              </button>
-            </li>
-            <li class="nav-item flex-grow-1 flex-sm-grow-0" role="presentation">
-              <button class="nav-link btn-sm w-100" id="pills-gallery-tab" data-bs-toggle="pill" data-bs-target="#pills-gallery" type="button" role="tab">
-                <i class="fa-solid fa-images me-1"></i> Indian Signs Gallery
-              </button>
-            </li>
-          </ul>
-
-          <div class="tab-content" id="inputPillsContent">
-            
-            <!-- TAB 1: File Upload -->
-            <div class="tab-pane fade show active" id="pills-upload" role="tabpanel">
-              <input type="file" id="fileInput" class="d-none" accept="image/jpeg,image/png,image/webp">
-              <div id="dropzone" class="dropzone">
-                <div id="uploadPlaceholder">
-                  <i class="fa-solid fa-traffic-light fa-3x text-primary mb-3"></i>
-                  <h5 class="fw-bold text-white mb-1">Drag & Drop Traffic Image</h5>
-                  <p class="text-muted small mb-2">Tap or drag JPG, PNG, WebP (Signal lights or road signs)</p>
-                  <button type="button" class="btn btn-outline-primary btn-sm px-3 mt-1">
-                    <i class="fa-solid fa-folder-open me-1"></i> Browse Files
-                  </button>
-                </div>
-                <img id="previewImg" class="img-fluid rounded-3 d-none mx-auto shadow" alt="Selected Preview">
-              </div>
-            </div>
-
-            <!-- TAB 2: Live Webcam -->
-            <div class="tab-pane fade" id="pills-webcam" role="tabpanel">
-              <div class="text-center p-2 p-sm-3 rounded-3 bg-dark border border-secondary border-opacity-25">
-                <div class="webcam-container mb-2">
-                  <video id="webcamVideo" autoplay playsinline muted></video>
-                </div>
-                <canvas id="webcamCanvas" class="d-none"></canvas>
-                <p id="webcamNotice" class="text-muted small mb-2">Point camera towards a traffic signal light or road sign board.</p>
-                
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-2">
-                  <button id="captureBtn" class="btn btn-primary btn-sm px-3">
-                    <i class="fa-solid fa-camera me-1"></i> Capture & Predict
-                  </button>
-                  <button id="switchCamBtn" class="btn btn-outline-secondary btn-sm px-2" title="Switch Front/Rear Camera">
-                    <i class="fa-solid fa-camera-rotate"></i>
-                  </button>
-                  <div class="form-check form-switch text-start ms-2">
-                    <input class="form-check-input" type="checkbox" id="autoScanToggle">
-                    <label class="form-check-label text-white small" for="autoScanToggle">Auto-Scan</label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 3: Demo Dashcam Video Stream -->
-            <div class="tab-pane fade" id="pills-video" role="tabpanel">
-              <div class="text-center p-2 p-sm-3 rounded-3 bg-dark border border-secondary border-opacity-25">
-                <div class="webcam-container mb-2">
-                  <video id="dashcamVideo" playsinline loop muted controls class="w-100 h-100" style="object-fit: cover;">
-                    <source src="/static/demo_traffic.mp4" type="video/mp4">
-                  </video>
-                </div>
-                <canvas id="dashcamCanvas" class="d-none"></canvas>
-                <p class="text-muted small mb-2">Real Indian road dashcam video clip downloaded from open traffic repository.</p>
-                
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-2">
-                  <button id="scanVideoFrameBtn" class="btn btn-primary btn-sm px-3">
-                    <i class="fa-solid fa-magnifying-glass me-1"></i> Analyze Current Frame
-                  </button>
-                  <div class="form-check form-switch text-start ms-2">
-                    <input class="form-check-input" type="checkbox" id="autoVideoScanToggle">
-                    <label class="form-check-label text-white small" for="autoVideoScanToggle">Continuous Video Scan</label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 4: Comprehensive Indian Test Gallery (All IRC:67 Signs) -->
-            <div class="tab-pane fade" id="pills-gallery" role="tabpanel">
-              <!-- Search & Category Filters -->
-              <div class="mb-2">
-                <input type="text" id="gallerySearchInput" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" placeholder="🔍 Search sign by name (e.g. Stop, Speed, Red, Curve)...">
-                <div class="d-flex flex-wrap gap-1" id="galleryFilterPills">
-                  <button type="button" class="gallery-filter-btn active" data-filter="all">All ({{ samples|length }})</button>
-                  <button type="button" class="gallery-filter-btn" data-filter="signal">🚦 Signals</button>
-                  <button type="button" class="gallery-filter-btn" data-filter="mandatory">🛑 Mandatory</button>
-                  <button type="button" class="gallery-filter-btn" data-filter="cautionary">⚠️ Cautionary</button>
-                  <button type="button" class="gallery-filter-btn" data-filter="informatory">ℹ️ Informatory</button>
-                  <button type="button" class="gallery-filter-btn" data-filter="road">🛣️ Roadway</button>
-                </div>
-              </div>
-
-              <div class="gallery-grid" id="mainGalleryGrid">
-                {% for sample in samples %}
-                <div class="sample-item" 
-                     data-filename="{{ sample.filename }}" 
-                     data-display="{{ sample.display_name }}"
-                     data-category="{{ sample.category }}"
-                     data-action="{{ sample.action }}"
-                     data-meaning="{{ sample.meaning }}"
-                     data-penalty="{{ sample.penalty }}"
-                     data-irc="{{ sample.irc_code }}"
-                     data-mva="{{ sample.mva_section }}"
-                     data-shape="{{ sample.shape }}"
-                     title="{{ sample.display_name }}">
-                  <img src="/api/samples/{{ sample.filename }}" alt="{{ sample.display_name }}" loading="lazy">
-                  <span>{{ sample.display_name }}</span>
-                </div>
-                {% endfor %}
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Project Specs Badge -->
-          <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between text-muted small" style="font-size: 0.72rem;">
-            <span><i class="fa-solid fa-code me-1"></i> IRC:67-2012 + MVA Standards</span>
-            <span><i class="fa-solid fa-mobile-screen me-1"></i> Mobile & Desktop Optimized</span>
-          </div>
-
         </div>
-      </div>
 
-      <!-- RIGHT COLUMN: ML Prediction & Explainability HUD -->
-      <div class="col-12 col-lg-6">
-        <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
-          
+        <!-- Search & Filter Controls -->
+        <div class="row g-2 mb-3">
+          <div class="col-12 col-md-6">
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa-solid fa-magnifying-glass"></i></span>
+              <input type="text" id="gallerySearchInput" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Search signs by English or Marathi name (उदा. थांबा, वळण, सिग्नल)...">
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="d-flex flex-wrap gap-1" id="galleryFilterPills">
+              <button type="button" class="gallery-filter-btn active" data-filter="all">All ({{ samples|length }})</button>
+              <button type="button" class="gallery-filter-btn" data-filter="signal">🚦 Signals</button>
+              <button type="button" class="gallery-filter-btn" data-filter="mandatory">🛑 Mandatory</button>
+              <button type="button" class="gallery-filter-btn" data-filter="cautionary">⚠️ Cautionary</button>
+              <button type="button" class="gallery-filter-btn" data-filter="informatory">ℹ️ Informatory</button>
+              <button type="button" class="gallery-filter-btn" data-filter="marking">🛣️ Road Markings</button>
+              <button type="button" class="gallery-filter-btn" data-filter="handsignal">👮 Hand Signals</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Responsive Signs Grid -->
+        <div class="row g-2 g-sm-3" id="welcomeSignsGrid" style="max-height: 520px; overflow-y: auto; padding-right: 4px;">
+          {% for sample in samples %}
+          <div class="col-6 col-sm-4 col-md-3 col-xl-2 sign-grid-col" 
+               data-category="{{ sample.category }}" 
+               data-name="{{ sample.display_name }} {{ sample.marathi_name or '' }}">
+            <div class="sample-item h-100 p-2 d-flex flex-column justify-content-between sign-clickable-card"
+                 data-filename="{{ sample.filename }}" 
+                 data-display="{{ sample.display_name }}"
+                 data-marathi="{{ sample.marathi_name or '' }}"
+                 data-category="{{ sample.category }}"
+                 data-action="{{ sample.action }}"
+                 data-meaning="{{ sample.meaning }}"
+                 data-penalty="{{ sample.penalty }}"
+                 data-irc="{{ sample.irc_code }}"
+                 data-mva="{{ sample.mva_section }}"
+                 data-shape="{{ sample.shape }}"
+                 title="Click to view details of {{ sample.display_name }}">
+              <div class="text-center p-1 bg-black rounded-2 mb-2">
+                <img src="/api/samples/{{ sample.filename }}" alt="{{ sample.display_name }}" loading="lazy" style="width: 100%; aspect-ratio: 1/1; object-fit: contain;">
+              </div>
+              <div class="text-center">
+                <span class="d-block text-white fw-semibold small text-truncate" style="font-size: 0.74rem;">{{ sample.display_name }}</span>
+                {% if sample.marathi_name %}
+                <span class="d-block text-warning small text-truncate" style="font-size: 0.68rem;">{{ sample.marathi_name }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 5: LIVE METROPOLITAN URBAN JUNCTIONS STATUS -->
+    <section id="junctions-status" class="mb-4">
+      <div class="glass-card p-3 p-md-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
           <div>
-            <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-2 mb-3 gap-2">
-              <h5 class="fw-bold text-white mb-0 fs-6 fs-md-5">
-                <i class="fa-solid fa-shield-halved text-success me-2"></i>AI Recognition HUD
-              </h5>
-              <div class="d-flex align-items-center gap-2">
-                <div class="form-check form-switch mb-0" title="Audio Driver Alerts">
-                  <input class="form-check-input" type="checkbox" id="voiceAlertToggle" checked>
-                  <label class="form-check-label text-muted small" for="voiceAlertToggle" style="font-size: 0.72rem;">
-                    <i class="fa-solid fa-volume-high text-info me-1"></i> Audio Alert
-                  </label>
-                </div>
-                <span id="latencyBadge" class="badge bg-dark border border-secondary text-info">
-                  -- ms (Classical ML)
+            <h4 class="fw-bold text-white mb-1 fs-5">
+              <i class="fa-solid fa-sliders text-danger me-2"></i>Live Metropolitan Junctions Monitor
+            </h4>
+            <p class="text-muted small mb-0">Real-time status of intelligent traffic signal controllers across urban corridors.</p>
+          </div>
+          <span class="badge bg-dark border border-success text-success px-3 py-2">
+            <i class="fa-solid fa-circle-dot me-1"></i> Autonomous Cycle Active
+          </span>
+        </div>
+
+        <div class="row g-3">
+          {% for j in junctions %}
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="p-3 rounded-3 bg-dark border border-secondary border-opacity-25 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-primary" style="font-size: 0.68rem;">{{ j.junction_id }}</span>
+                <span class="badge {% if j.emergency_mode == 1 %}bg-danger{% elif j.mode == 'MANUAL' %}bg-warning text-dark{% else %}bg-success{% endif %}" style="font-size: 0.65rem;">
+                  {{ j.mode }}
                 </span>
               </div>
+              <h6 class="fw-bold text-white small mb-2 text-truncate" title="{{ j.junction_name }}">{{ j.junction_name }} {% if j.junction_id == 'JN-MAIN' %}(Central Hub Junction){% endif %}</h6>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                <span class="text-muted small" style="font-size: 0.72rem;">Countdown:</span>
+                <span class="signal-digital-num text-info fs-6" id="welcomeJTimer-{{ j.junction_id }}">{{ j.timer_remaining }}s</span>
+              </div>
             </div>
-
-            <!-- Empty State -->
-            <div id="emptyState" class="text-center py-4 py-md-5">
-              <i class="fa-regular fa-compass fa-3x text-secondary mb-3 opacity-50"></i>
-              <h6 class="text-muted">Awaiting Traffic Input</h6>
-              <p class="text-muted small mb-0">Upload an image, capture camera frame, or select any sign from the Indian gallery.</p>
-            </div>
-
-            <!-- Result State (Shown after inference) -->
-            <div id="resultState" class="d-none">
-              
-              <!-- Predicted Class & Confidence Bar -->
-              <div class="d-flex justify-content-between align-items-baseline mb-1">
-                <div>
-                  <h2 id="predictedClass" class="fw-bold text-white mb-0 h4">--</h2>
-                </div>
-                <span id="confidenceBadge" class="badge text-white px-2 py-1" style="font-size: 0.82rem; background-color: #3b82f6;">
-                  --% Conf
-                </span>
-              </div>
-
-              <!-- Law & Standards Badges -->
-              <div class="d-flex flex-wrap gap-1 mt-2 mb-2">
-                <span id="badgeIrc" class="badge badge-irc">IRC:67-2012</span>
-                <span id="badgeMva" class="badge bg-dark border border-secondary text-light" style="font-size: 0.7rem;">MVA Sec 119</span>
-                <span id="badgePenalty" class="badge badge-mva">Penalty: --</span>
-              </div>
-
-              <!-- Recommended Driving Action HUD -->
-              <div id="actionHud" class="action-hud">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <i class="fa-solid fa-circle-exclamation text-white"></i>
-                  <span class="text-uppercase fw-bold text-white small" style="letter-spacing: 0.5px;">Recommended Driving Action:</span>
-                </div>
-                <h3 id="actionText" class="fw-bold text-white mb-1 h5">--</h3>
-                <p id="actionDesc" class="mb-0">--</p>
-              </div>
-
-              <!-- Button to view deep educational information -->
-              <button type="button" class="btn btn-outline-info btn-sm w-100 mt-2 py-1" id="btnOpenSignModal">
-                <i class="fa-solid fa-book-open-reader me-1"></i> View Indian Laws & Complete Driving Guidelines
-              </button>
-
-              <!-- Top-3 Probabilities -->
-              <div class="mt-3">
-                <label class="form-label text-muted small fw-bold mb-2">TOP PREDICTIONS (PROBABILITY DISTRIBUTION):</label>
-                <div id="topProbContainer">
-                  <!-- Dynamically populated -->
-                </div>
-              </div>
-
-              <!-- Classical ML Explainability Visualizer -->
-              <div class="mt-3 pt-3 border-top border-secondary border-opacity-25">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="form-label text-muted small fw-bold mb-0">
-                    <i class="fa-solid fa-eye me-1 text-primary"></i> FEATURE DECOMPOSITION:
-                  </label>
-                  <span id="featureDimBadge" class="badge bg-dark border border-secondary text-secondary" style="font-size: 0.68rem;">
-                    1,815 ML Features
-                  </span>
-                </div>
-
-                <div class="row g-2">
-                  <div class="col-4">
-                    <div class="vis-tile">
-                      <img id="visPreprocessed" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="Preprocessed">
-                      <p>CLAHE L* Norm</p>
-                    </div>
-                  </div>
-                  <div class="col-4">
-                    <div class="vis-tile">
-                      <img id="visHog" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="HOG Orientations">
-                      <p>HOG Gradients</p>
-                    </div>
-                  </div>
-                  <div class="col-4">
-                    <div class="vis-tile">
-                      <img id="visEdges" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23111827'/%3E%3C/svg%3E" alt="Edges">
-                      <p>Canny Edges</p>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-
           </div>
-
-          <!-- Bottom Footer Info -->
-          <div class="mt-3 pt-2 text-center text-muted" style="font-size: 0.72rem;">
-            Indian Traffic Dataset (ITD) • Traditional Machine Learning Architecture
-          </div>
-
+          {% endfor %}
         </div>
       </div>
+    </section>
 
-    </div>
   </main>
 
   <!-- INDIAN TRAFFIC SIGN & LAW ENCYCLOPEDIA MODAL -->
   <div class="modal fade" id="signDetailModal" tabindex="-1" aria-labelledby="signDetailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content bg-dark text-white border-secondary">
+      <div class="modal-content modal-content-custom text-white">
         <div class="modal-header border-secondary border-opacity-50">
           <div>
             <h5 class="modal-title fw-bold" id="modalSignTitle">Indian Traffic Laws & Complete Driving Guidelines</h5>
-            <span class="badge badge-irc mt-1">IRC:67-2012 & Motor Vehicles Act Standards</span>
+            <div id="modalMarathiTitle" class="text-warning fw-semibold fs-6 mt-1">--</div>
           </div>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="row g-3">
-            <div class="col-md-4 text-center">
-              <div class="p-3 rounded-3 bg-black border border-secondary border-opacity-50 d-flex flex-column align-items-center">
-                <img id="modalSignImage" src="" alt="Sign Preview" class="img-fluid rounded mb-2 shadow" style="max-height: 140px; aspect-ratio: 1; object-fit: contain;">
-                <span id="modalCategoryBadge" class="badge bg-primary text-uppercase" style="font-size: 0.75rem;">Mandatory</span>
+          <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-4 text-center">
+              <div class="p-3 bg-black rounded-3 border border-secondary border-opacity-50 d-inline-block shadow">
+                <img id="modalSignImage" src="" alt="Sign" style="width: 140px; height: 140px; object-fit: contain;">
+              </div>
+              <div class="mt-2">
+                <span id="modalCategoryBadge" class="badge bg-primary text-uppercase px-2 py-1">--</span>
               </div>
             </div>
-            <div class="col-md-8">
-              <div class="mb-2">
-                <span class="text-muted small fw-bold d-block">REGULATORY MEANING & PURPOSE:</span>
-                <p id="modalMeaning" class="small mb-0 text-light">--</p>
+            <div class="col-12 col-md-8">
+              
+              <div class="mb-3">
+                <h6 class="text-info fw-bold mb-1"><i class="fa-solid fa-circle-info me-1"></i> Meaning & Purpose:</h6>
+                <p id="modalMeaning" class="text-light small mb-0">--</p>
               </div>
 
-              <div class="mb-2">
-                <span class="text-muted small fw-bold d-block">MANDATORY DRIVER ACTION:</span>
-                <div class="p-2 rounded bg-dark border border-secondary border-opacity-25 text-warning small fw-bold" id="modalAction">--</div>
+              <div class="mb-3">
+                <h6 class="text-warning fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> Mandatory Driver Action:</h6>
+                <div class="p-2 rounded bg-warning bg-opacity-10 border border-warning border-opacity-25">
+                  <span id="modalAction" class="fw-bold text-warning small">--</span>
+                </div>
               </div>
 
-              <div class="row g-2 mt-1">
+              <div class="row g-2">
                 <div class="col-6">
                   <div class="p-2 rounded bg-black border border-secondary border-opacity-25">
-                    <span class="text-muted d-block" style="font-size: 0.68rem;">MOTOR VEHICLES ACT:</span>
-                    <span id="modalMva" class="small fw-semibold text-white">--</span>
+                    <span class="text-muted d-block small" style="font-size: 0.68rem;">LEGAL SECTION</span>
+                    <span id="modalMva" class="fw-bold text-white small">--</span>
                   </div>
                 </div>
                 <div class="col-6">
                   <div class="p-2 rounded bg-black border border-secondary border-opacity-25">
-                    <span class="text-danger d-block" style="font-size: 0.68rem;">VIOLATION PENALTY (INDIA):</span>
-                    <span id="modalPenalty" class="small fw-bold text-danger">--</span>
+                    <span class="text-muted d-block small" style="font-size: 0.68rem;">VIOLATION PENALTY</span>
+                    <span id="modalPenalty" class="fw-bold text-danger small">--</span>
                   </div>
                 </div>
                 <div class="col-6">
                   <div class="p-2 rounded bg-black border border-secondary border-opacity-25">
-                    <span class="text-muted d-block" style="font-size: 0.68rem;">IRC:67 STANDARD CODE:</span>
-                    <span id="modalIrc" class="small fw-semibold text-info">--</span>
+                    <span class="text-muted d-block small" style="font-size: 0.68rem;">IRC STANDARD</span>
+                    <span id="modalIrc" class="fw-bold text-info small">--</span>
                   </div>
                 </div>
                 <div class="col-6">
                   <div class="p-2 rounded bg-black border border-secondary border-opacity-25">
-                    <span class="text-muted d-block" style="font-size: 0.68rem;">SHAPE & SPECIFICATION:</span>
-                    <span id="modalShape" class="small fw-semibold text-white">--</span>
+                    <span class="text-muted d-block small" style="font-size: 0.68rem;">SPECIFICATION</span>
+                    <span id="modalShape" class="fw-bold text-light small">--</span>
                   </div>
                 </div>
               </div>
@@ -403,7 +686,10 @@
             </div>
           </div>
         </div>
-        <div class="modal-footer border-secondary border-opacity-50">
+        <div class="modal-footer border-secondary border-opacity-50 justify-content-between">
+          <a id="btnTestInConsole" href="/recognize" class="btn btn-primary btn-sm px-3">
+            <i class="fa-solid fa-microchip me-1"></i> Test This Sign in AI Recognition Console
+          </a>
           <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
         </div>
       </div>
@@ -412,7 +698,183 @@
 
   <!-- Bootstrap 5 Bundle JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- Main Script -->
-  <script src="/static/js/main.js"></script>
+  
+  <!-- Interactive Welcome Page Scripts -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Hero Traffic Light Simulator (IRC:93 Compliant Sequence)
+      const heroLampRed = document.getElementById('heroLampRed');
+      const heroLampYellow = document.getElementById('heroLampYellow');
+      const heroLampGreen = document.getElementById('heroLampGreen');
+      const heroSignalStateText = document.getElementById('heroSignalStateText');
+      const heroSignalTimer = document.getElementById('heroSignalTimer');
+
+      // Standard Indian Traffic Cycle: GREEN -> AMBER -> RED -> GREEN
+      const heroCycle = [
+        { lamp: 'green', duration: 20, text: 'GREEN SIGNAL - PROCEED (पुढे जा)', colorClass: 'text-success' },
+        { lamp: 'yellow', duration: 4, text: 'AMBER SIGNAL - PREPARE (सावध राहा)', colorClass: 'text-warning' },
+        { lamp: 'red', duration: 20, text: 'RED SIGNAL - STOP (थांबा)', colorClass: 'text-danger' }
+      ];
+
+      let heroStep = 0;
+      let heroTimeRemaining = heroCycle[heroStep].duration;
+
+      function renderHeroState() {
+        if (!heroLampRed || !heroLampYellow || !heroLampGreen) return;
+        const cur = heroCycle[heroStep];
+        heroLampRed.classList.toggle('active', cur.lamp === 'red');
+        heroLampYellow.classList.toggle('active', cur.lamp === 'yellow');
+        heroLampGreen.classList.toggle('active', cur.lamp === 'green');
+
+        if (heroSignalStateText) {
+          heroSignalStateText.textContent = cur.text;
+          heroSignalStateText.className = `fw-bold ${cur.colorClass}`;
+        }
+        if (heroSignalTimer) {
+          heroSignalTimer.textContent = `${heroTimeRemaining}s`;
+          heroSignalTimer.className = `hero-digital-countdown ${cur.colorClass} my-2`;
+        }
+      }
+
+      function tickHeroSignal() {
+        if (heroTimeRemaining > 0) {
+          heroTimeRemaining--;
+        } else {
+          heroStep = (heroStep + 1) % heroCycle.length;
+          heroTimeRemaining = heroCycle[heroStep].duration;
+        }
+        renderHeroState();
+      }
+
+      renderHeroState();
+      setInterval(tickHeroSignal, 1000);
+
+      // 2. Interactive Sign Modal Viewer
+      const signDetailModalElem = document.getElementById('signDetailModal');
+      const modalSignTitle = document.getElementById('modalSignTitle');
+      const modalMarathiTitle = document.getElementById('modalMarathiTitle');
+      const modalSignImage = document.getElementById('modalSignImage');
+      const modalCategoryBadge = document.getElementById('modalCategoryBadge');
+      const modalMeaning = document.getElementById('modalMeaning');
+      const modalAction = document.getElementById('modalAction');
+      const modalMva = document.getElementById('modalMva');
+      const modalPenalty = document.getElementById('modalPenalty');
+      const modalIrc = document.getElementById('modalIrc');
+      const modalShape = document.getElementById('modalShape');
+      const btnTestInConsole = document.getElementById('btnTestInConsole');
+
+      let signModalInst = null;
+      if (signDetailModalElem && typeof bootstrap !== 'undefined') {
+        signModalInst = bootstrap.Modal.getOrCreateInstance(signDetailModalElem);
+      }
+
+      document.querySelectorAll('.sign-clickable-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const display = card.getAttribute('data-display');
+          const marathi = card.getAttribute('data-marathi');
+          const fname = card.getAttribute('data-filename');
+          const category = card.getAttribute('data-category');
+          const action = card.getAttribute('data-action');
+          const meaning = card.getAttribute('data-meaning');
+          const penalty = card.getAttribute('data-penalty');
+          const irc = card.getAttribute('data-irc');
+          const mva = card.getAttribute('data-mva');
+          const shape = card.getAttribute('data-shape');
+
+          if (modalSignTitle) modalSignTitle.textContent = display;
+          if (modalMarathiTitle) modalMarathiTitle.textContent = marathi || '';
+          if (modalSignImage) modalSignImage.src = `/api/samples/${fname}`;
+          if (modalCategoryBadge) {
+            modalCategoryBadge.textContent = category ? category.toUpperCase() : 'MANDATORY';
+          }
+          if (modalMeaning) modalMeaning.textContent = meaning || 'Indian traffic sign regulated under IRC:67.';
+          if (modalAction) modalAction.textContent = action || 'PROCEED WITH CAUTION';
+          if (modalMva) modalMva.textContent = mva || 'Sec 119 MVA';
+          if (modalPenalty) modalPenalty.textContent = penalty || 'Standard Penalty';
+          if (modalIrc) modalIrc.textContent = irc || 'IRC:67';
+          if (modalShape) modalShape.textContent = shape || 'Standard Sign';
+
+          if (btnTestInConsole) {
+            btnTestInConsole.href = `/recognize?test_sign=${encodeURIComponent(fname)}`;
+          }
+
+          if (signModalInst) signModalInst.show();
+        });
+      });
+
+      // 3. Welcome Gallery Search & Filter
+      const searchInput = document.getElementById('gallerySearchInput') || document.getElementById('welcomeGallerySearch');
+      const filterBtns = document.querySelectorAll('#galleryFilterPills .gallery-filter-btn, #welcomeGalleryFilters .gallery-filter-btn');
+      const signCols = document.querySelectorAll('#welcomeSignsGrid .sign-grid-col');
+      let activeFilter = 'all';
+
+      function filterSigns() {
+        const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+        signCols.forEach(col => {
+          const cat = (col.getAttribute('data-category') || '').toLowerCase();
+          const name = (col.getAttribute('data-name') || '').toLowerCase();
+          const matchesCat = (activeFilter === 'all' || cat.includes(activeFilter));
+          const matchesSearch = (!query || name.includes(query) || cat.includes(query));
+
+          if (matchesCat && matchesSearch) {
+            col.style.display = '';
+          } else {
+            col.style.display = 'none';
+          }
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterSigns);
+      }
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFilter = btn.getAttribute('data-filter') || 'all';
+          filterSigns();
+        });
+      });
+
+      // 4. Real-time Live Junction Telemetry Polling & Smooth 1s Decrement
+      const localJunctionTimers = {};
+
+      function tickWelcomeJunctionTimers() {
+        Object.keys(localJunctionTimers).forEach(jId => {
+          if (localJunctionTimers[jId] > 0) {
+            localJunctionTimers[jId]--;
+            const timerElem = document.getElementById(`welcomeJTimer-${jId}`);
+            if (timerElem) timerElem.textContent = `${localJunctionTimers[jId]}s`;
+          }
+        });
+      }
+      setInterval(tickWelcomeJunctionTimers, 1000);
+
+      function pollWelcomeJunctions() {
+        fetch('/api/signals/state')
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === 'success' && data.junctions) {
+              data.junctions.forEach(j => {
+                const sTimer = parseInt(j.timer_remaining, 10);
+                if (!isNaN(sTimer)) {
+                  if (localJunctionTimers[j.junction_id] === undefined || 
+                      localJunctionTimers[j.junction_id] === 0 || 
+                      Math.abs(localJunctionTimers[j.junction_id] - sTimer) > 1) {
+                    localJunctionTimers[j.junction_id] = sTimer;
+                  }
+                }
+                const timerElem = document.getElementById(`welcomeJTimer-${j.junction_id}`);
+                if (timerElem) timerElem.textContent = `${localJunctionTimers[j.junction_id]}s`;
+              });
+            }
+          })
+          .catch(() => {});
+      }
+      pollWelcomeJunctions();
+      setInterval(pollWelcomeJunctions, 2000);
+    });
+  </script>
 </body>
 </html>
