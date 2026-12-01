@@ -165,9 +165,14 @@ def init_db():
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (j_id, j_name, ns, ew, ped, timer, dur, mode, emerg, datetime.now().isoformat()))
 
-    # Seed default gallery items if empty
+    # Seed full Indian traffic signs gallery (including Marathi translations) if empty or missing translations
     cursor.execute("SELECT COUNT(*) AS cnt FROM gallery_items")
-    if cursor.fetchone()["cnt"] == 0:
+    total_gallery = cursor.fetchone()["cnt"]
+    cursor.execute("SELECT COUNT(*) AS cnt FROM gallery_items WHERE marathi_name IS NOT NULL AND marathi_name != ''")
+    marathi_gallery = cursor.fetchone()["cnt"]
+    if total_gallery == 0 or marathi_gallery == 0:
+        from populate_database import seed_gallery_from_catalog
+        seed_gallery_from_catalog(conn)
         samples_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "samples")
         if os.path.exists(samples_dir):
             from ml_pipeline.dataset_generator import CLASSES
@@ -177,13 +182,14 @@ def init_db():
                     meta = CLASSES.get(key, {})
                     cursor.execute("""
                         INSERT OR IGNORE INTO gallery_items (
-                            filename, class_key, display_name, hindi_name, category,
+                            filename, class_key, display_name, marathi_name, hindi_name, category,
                             action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                     """, (
                         fname,
                         key,
                         meta.get("display_name", key.replace('_', ' ')),
+                        meta.get("marathi_name", ""),
                         meta.get("hindi_name", ""),
                         meta.get("category", "mandatory"),
                         meta.get("action", "PROCEED WITH CAUTION"),
@@ -192,7 +198,7 @@ def init_db():
                         meta.get("irc_code", "IRC:67"),
                         meta.get("mva_section", "Sec 119 MVA"),
                         meta.get("shape", "Standard Indian Sign"),
-                        meta.get("color", meta.get("color", "#3b82f6")),
+                        meta.get("color", "#3b82f6"),
                         datetime.now().isoformat()
                     ))
 

@@ -1173,51 +1173,62 @@ CATALOG = {
     }
 }
 
-conn = sqlite3.connect('traffic_system.db')
-cursor = conn.cursor()
+def seed_gallery_from_catalog(conn=None):
+    """Insert or update all Indian traffic sign catalog entries with Marathi names."""
+    owns_conn = conn is None
+    if owns_conn:
+        db_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'traffic_system.db')
+        conn = sqlite3.connect(db_path)
 
-# Ensure marathi_name column exists
-cursor.execute('PRAGMA table_info(gallery_items)')
-cols = [c[1] for c in cursor.fetchall()]
-if 'marathi_name' not in cols:
-    cursor.execute('ALTER TABLE gallery_items ADD COLUMN marathi_name TEXT')
+    cursor = conn.cursor()
 
-inserted = 0
-updated = 0
+    # Ensure marathi_name column exists
+    cursor.execute('PRAGMA table_info(gallery_items)')
+    cols = [c[1] for c in cursor.fetchall()]
+    if 'marathi_name' not in cols:
+        cursor.execute('ALTER TABLE gallery_items ADD COLUMN marathi_name TEXT')
 
-for fname, item in CATALOG.items():
-    cursor.execute('SELECT id FROM gallery_items WHERE filename = ?', (fname,))
-    row = cursor.fetchone()
-    if row is None:
-        cursor.execute('''
-            INSERT INTO gallery_items (
-                filename, class_key, display_name, marathi_name, category,
-                action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
-        ''', (
-            fname, item['class_key'], item['display_name'], item['marathi_name'],
-            item['category'], item['action'], item['meaning'], item['penalty'],
-            item['irc_code'], item['mva_section'], item['shape'], item['color'],
-            datetime.now().isoformat()
-        ))
-        inserted += 1
-    else:
-        cursor.execute('''
-            UPDATE gallery_items
-            SET class_key = ?, display_name = ?, marathi_name = ?, category = ?,
-                action = ?, meaning = ?, penalty = ?, irc_code = ?, mva_section = ?,
-                shape = ?, color = ?, is_active = 1
-            WHERE filename = ?
-        ''', (
-            item['class_key'], item['display_name'], item['marathi_name'], item['category'],
-            item['action'], item['meaning'], item['penalty'], item['irc_code'], item['mva_section'],
-            item['shape'], item['color'], fname
-        ))
-        updated += 1
+    inserted = 0
+    updated = 0
 
-conn.commit()
-cursor.execute('SELECT COUNT(*) FROM gallery_items')
-total = cursor.fetchone()[0]
-conn.close()
+    for fname, item in CATALOG.items():
+        cursor.execute('SELECT id FROM gallery_items WHERE filename = ?', (fname,))
+        row = cursor.fetchone()
+        if row is None:
+            cursor.execute('''
+                INSERT INTO gallery_items (
+                    filename, class_key, display_name, marathi_name, category,
+                    action, meaning, penalty, irc_code, mva_section, shape, color, is_active, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            ''', (
+                fname, item['class_key'], item['display_name'], item['marathi_name'],
+                item['category'], item['action'], item['meaning'], item['penalty'],
+                item['irc_code'], item['mva_section'], item['shape'], item['color'],
+                datetime.now().isoformat()
+            ))
+            inserted += 1
+        else:
+            cursor.execute('''
+                UPDATE gallery_items
+                SET class_key = ?, display_name = ?, marathi_name = ?, category = ?,
+                    action = ?, meaning = ?, penalty = ?, irc_code = ?, mva_section = ?,
+                    shape = ?, color = ?, is_active = 1
+                WHERE filename = ?
+            ''', (
+                item['class_key'], item['display_name'], item['marathi_name'], item['category'],
+                item['action'], item['meaning'], item['penalty'], item['irc_code'], item['mva_section'],
+                item['shape'], item['color'], fname
+            ))
+            updated += 1
 
-print(f'Populated database: {inserted} inserted, {updated} updated. Total gallery items: {total}')
+    conn.commit()
+    cursor.execute('SELECT COUNT(*) FROM gallery_items')
+    total = cursor.fetchone()[0]
+    if owns_conn:
+        conn.close()
+    return inserted, updated, total
+
+
+if __name__ == '__main__':
+    inserted, updated, total = seed_gallery_from_catalog()
+    print(f'Populated database: {inserted} inserted, {updated} updated. Total gallery items: {total}')
