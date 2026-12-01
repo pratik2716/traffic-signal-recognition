@@ -2,6 +2,9 @@
 > **Fifth Semester Mini Project** • **Department of Computer Science & Engineering**  
 > *Developed using Classical Machine Learning (No Deep Learning / No CNN)*
 
+[![CI](https://github.com/pratik2716/traffic-signal-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/pratik2716/traffic-signal-recognition/actions/workflows/ci.yml)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
+
 ---
 
 ## 📌 Project Overview
@@ -163,4 +166,4 @@ Evaluated on $288$ held-out test samples across $12$ classes:
 ---
 
 ## 🛡️ License
-Released for academic and research purposes under the **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** license.
+Released for academic and research purposes under the [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](LICENSE) license.
